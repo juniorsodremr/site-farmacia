@@ -541,6 +541,16 @@
         font-size: 1.1rem;
       }
       .cart-total-row strong { font-size: 1.45rem; font-weight: 900; color: var(--green-dark); }
+      /* ---------- "Você já comprou" no fechamento da reserva ---------- */
+      .ja-comprou { margin-top: 20px; }
+      .ja-comprou h3 { margin: 0 0 4px; font-size: 1.05rem; }
+      .ja-comprou-trilho { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 12px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+      .ja-comprou-card { flex: 0 0 140px; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+      .ja-comprou-card img { width: 100%; height: 84px; object-fit: contain; border-radius: 8px; }
+      .jc-nome { font-size: 13px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px; }
+      .jc-preco { font-weight: 800; }
+      .jc-meta { font-size: 12px; color: #667; }
+      .ja-comprou-card .btn { margin-top: auto; padding: 8px 10px; }
       .cart-note { color: var(--ink-soft); font-size: 0.92rem; margin: 4px 0 0; }
       form.reserva-form { display: grid; gap: 12px; margin-top: 18px; }
       .field { display: grid; gap: 5px; }
@@ -1749,7 +1759,88 @@
             c.appendChild(el_("p", "cart-note", "Sua reserva tem item sob encomenda: a loja vai procurar pra você. Para retirada na loja, ele fica pronto a partir de 1 hora depois da reserva. Se a loja não encontrar algum item, ela avisa você e cancela esse item — sem custo."));
           }
 
+          var strip = el_("div", "ja-comprou");
+          c.appendChild(strip);
+          preencherJaComprou(strip);
+
           c.appendChild(buildReservaForm());
+        }
+
+        /* ----- "Você já comprou" — antes de finalizar a reserva -----
+           Faixa com rolagem lateral com os produtos que a cliente já
+           comprou na loja (mais-comprados, via servidor, só com a
+           sessão validada). Sem sessão validada neste aparelho, nada é
+           consultado: aparece só o convite para validar. */
+        var jaComprouCache = { tel: "", itens: null };
+        function preencherJaComprou(box) {
+          var salva = sessaoSalvaLer();
+          var token = salva ? sessaoPara(salva.telefone) : null;
+          if (!salva || !token) {
+            box.appendChild(el_("h3", "", "Você já comprou na loja"));
+            box.appendChild(el_("p", "cart-note", "Valide seu telefone na Área do cliente e os produtos que você costuma comprar aparecem aqui, pra você repetir o pedido rapidinho antes de finalizar."));
+            return;
+          }
+          if (jaComprouCache.tel === salva.telefone && jaComprouCache.itens) {
+            desenharJaComprou(box, jaComprouCache.itens);
+            return;
+          }
+          box.appendChild(el_("p", "cart-note", "Carregando o que você já comprou…"));
+          chamarMaisCompradosValidado(salva.telefone, token).then(function (data) {
+            var itens = asArray(data, ["itens", "produtos", "dados"]);
+            jaComprouCache = { tel: salva.telefone, itens: itens };
+            if (box.isConnected) { box.textContent = ""; desenharJaComprou(box, itens); }
+          }).catch(function () {
+            if (box.isConnected) box.textContent = "";
+          });
+        }
+        function desenharJaComprou(box, itens) {
+          var comProduto = (itens || []).filter(function (it) { return it && it.produto && it.produto.id != null && precoVenda(it.produto) != null; });
+          if (!comProduto.length) return;
+          box.appendChild(el_("h3", "", "Você já comprou — peça de novo"));
+          box.appendChild(el_("p", "mc-sub", "Deslize para o lado e toque em Adicionar para colocar na sua reserva."));
+          var trilho = el_("div", "ja-comprou-trilho");
+          comProduto.forEach(function (it) {
+            var p = it.produto;
+            var preco = precoVenda(p);
+            var card = el_("div", "ja-comprou-card");
+            var fotos = Array.isArray(p.fotos) ? p.fotos.filter(Boolean) : [];
+            if (fotos.length) {
+              var img = document.createElement("img");
+              img.src = fotos[0];
+              img.alt = "";
+              img.loading = "lazy";
+              card.appendChild(img);
+            }
+            card.appendChild(el_("div", "jc-nome", p.nome || it.nome || "Produto"));
+            if (typeof it.vezes === "number") card.appendChild(el_("div", "jc-meta", "comprado " + it.vezes + (it.vezes === 1 ? " vez" : " vezes")));
+            card.appendChild(el_("div", "jc-preco", fmtBRL(preco)));
+            var b = el_("button", "btn btn-green", "Adicionar");
+            b.type = "button";
+            b.addEventListener("click", function () {
+              addToCart({ id: p.id, nome: p.nome || it.nome || "Produto", preco: preco, encomenda: !(disponivelProduto(p) > 0) }, 1);
+              b.disabled = true;
+              b.textContent = "Adicionado ✓";
+              setTimeout(function () { renderCartPreservandoForm(); }, 650);
+            });
+            card.appendChild(b);
+            trilho.appendChild(card);
+          });
+          box.appendChild(trilho);
+        }
+        /* Re-renderiza a reserva sem apagar o que a cliente já digitou
+           no formulário de finalização (nome, telefone, endereço…). */
+        function renderCartPreservandoForm() {
+          var ids = ["f-nome", "f-telefone", "f-email", "f-observacao", "f-cep", "f-rua", "f-numero", "f-complemento", "f-bairro", "f-cidade", "f-referencia"];
+          var vals = {};
+          ids.forEach(function (id) { var n = document.getElementById(id); if (n) vals[id] = n.value; });
+          var radio = document.querySelector('input[name="entrega"]:checked');
+          var entrega = radio ? radio.value : null;
+          renderCart();
+          if (entrega && entrega !== "retirada") {
+            var r2 = document.querySelector('input[name="entrega"][value="' + entrega + '"]');
+            if (r2) { r2.checked = true; r2.dispatchEvent(new Event("change", { bubbles: true })); }
+          }
+          ids.forEach(function (id) { var n = document.getElementById(id); if (n && vals[id] != null && vals[id] !== "") n.value = vals[id]; });
         }
 
         function field(labelText, input, hint) {
