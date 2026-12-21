@@ -990,11 +990,8 @@
                   <input id="cad-referencia" type="text" placeholder="Perto de onde? (ex.: em frente à padaria)" />
                 </div>
                 <div class="form-error" id="cad-error" hidden></div>
-                <button class="btn btn-wa" type="submit" style="width:100%">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35zM12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 1 1 8.38 4.63zm8.4-18.28A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.94L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.49-8.41z"/></svg>
-                  Enviar cadastro pelo WhatsApp
-                </button>
-                <p class="cart-note">Se a validação acima já encontrou seu cadastro, você não precisa enviar nada — nas próximas compras é só informar o telefone. Se o telefone ainda não tem cadastro, ao enviar o WhatsApp abre com seus dados já preenchidos pra loja concluir a inclusão no sistema dela.</p>
+                <button class="btn btn-green" type="submit" style="width:100%">Salvar</button>
+                <p class="cart-note">Ao tocar em Salvar, seus dados vão direto pra loja, que conclui seu cadastro no sistema dela — não precisa enviar nada pelo WhatsApp. Antes de salvar, valide seu telefone com o código de segurança aqui em cima.</p>
                 </div>
               </form>
 
@@ -1005,7 +1002,7 @@
                 <div class="form-error" id="mc-error" hidden></div>
                 <button class="btn btn-green" type="button" id="mc-submit" style="width:100%">Ver minhas compras</button>
                 <div class="consult-status" id="mc-status" hidden></div>
-                <p class="cart-note" style="margin-top:12px">O código de segurança chega por SMS, no telefone informado aqui em cima. A consulta online está sendo ativada pela loja; enquanto isso, a loja te passa o histórico das suas compras pelo WhatsApp: (21) 99543-3862.</p>
+                <p class="cart-note" style="margin-top:12px">O código de segurança chega por SMS, no telefone informado aqui em cima. Suas compras vêm direto do sistema da loja.</p>
                 <div class="mc-results" id="mc-results" hidden>
                   <div id="mc-historico"></div>
                   <div id="mc-frequentes"></div>
@@ -2586,11 +2583,7 @@
         function aoEncontrarCadastro(data) {
           var nome = data && data.cliente && data.cliente.nome ? data.cliente.nome : "";
           if (nome && !cadNome.value.trim()) cadNome.value = nome;
-          /* Já tem cadastro: o formulário de cadastro novo some — ele só
-             serve pra quem ainda não é cadastrado. */
-          var blocoDados = document.getElementById("cad-dados");
-          if (blocoDados) blocoDados.hidden = true;
-          setCadStatus("Cadastro encontrado" + (nome ? ": " + nome : "") + "! Esse telefone já está cadastrado na loja — você não precisa se cadastrar de novo e não precisa esperar a loja confirmar. Suas compras estão no grupo Minhas compras, que abriu logo abaixo, aqui dentro.", false);
+          setCadStatus("Cadastro encontrado" + (nome ? ": " + nome : "") + "! Esse telefone já está cadastrado na loja. Se quiser atualizar seus dados, é só preencher o formulário e tocar em Salvar. Suas compras estão no grupo Minhas compras, que abriu logo abaixo, aqui dentro.", false);
         }
 
         /* A consulta do cadastro só roda DEPOIS que o código de segurança
@@ -2601,8 +2594,6 @@
           var token = sessaoPara(tel);
           if (!token) return;
           if (cadConsultando || cadConsultadoPara === tel) return;
-          var blocoDadosIni = document.getElementById("cad-dados");
-          if (blocoDadosIni) blocoDadosIni.hidden = false;
           cadConsultando = true;
           cadConsultadoPara = tel;
           setCadStatus("Telefone validado. Consultando o cadastro da loja…", false);
@@ -2694,16 +2685,38 @@
           if (!cidade) { erro("Informe a cidade.", document.getElementById("cad-cidade")); return; }
           if (!referencia) { erro("Informe um ponto de referência — ajuda a loja a te encontrar na entrega.", document.getElementById("cad-referencia")); return; }
 
-          var endereco = rua + ", " + numero + (complemento ? " — " + complemento : "") + " — " + bairro + ", " + cidade;
-          var msg = "Olá! Quero fazer meu cadastro na Drogaria Super Fácil.\n\n" +
-            "Nome: " + nome + "\n" +
-            "Telefone: " + tel + "\n" +
-            "CPF: " + cpf + "\n" +
-            "Endereço: " + endereco + "\n" +
-            "Ponto de referência: " + referencia;
-          window.open("https://wa.me/" + WA_LOJA + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
-          revelarCompras(false);
-          setCadStatus("Abrimos o WhatsApp com seus dados prontos — é só confirmar o envio por lá pra loja concluir seu cadastro. O grupo Minhas compras já abriu aqui embaixo: depois que o telefone for validado com o código, suas compras aparecem nele.", false);
+          /* Salvar = enviar os dados direto pra loja, pelo servidor da
+             área do cliente (sem passar pelo WhatsApp). Exige o telefone
+             validado com o código de segurança. */
+          var telDigitos = digits(tel);
+          var tokenSalvar = sessaoPara(telDigitos);
+          if (!tokenSalvar) {
+            erro("Antes de salvar, valide seu telefone com o código de segurança aqui em cima.", cadTel);
+            return;
+          }
+          var enderecoCompleto = rua + ", " + bairro + " — " + cidade;
+          var numeroCompleto = numero + (complemento ? " — " + complemento : "");
+          var btnSalvar = cadForm.querySelector("button[type=submit]");
+          if (btnSalvar) { btnSalvar.disabled = true; btnSalvar.textContent = "Salvando…"; }
+          apiCliente("/api-cliente/cadastro", {
+            nome: nome,
+            telefone: telDigitos,
+            cpf: cpf,
+            endereco: enderecoCompleto,
+            numero: numeroCompleto,
+            referencia: referencia
+          }, tokenSalvar).then(function () {
+            if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
+            revelarCompras(false);
+            setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
+          }).catch(function (err) {
+            if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
+            if (err && err.data && err.data.erro === "sessao_invalida") {
+              erro("Sua validação expirou. Peça um novo código de segurança aqui em cima e valide de novo antes de salvar.", cadTel);
+            } else {
+              erro("Não foi possível salvar agora. Tente de novo em instantes — ou chama a loja no WhatsApp: (21) 99543-3862.", null);
+            }
+          });
         });
 
         /* ----- minhas compras (dentro da Área do cliente) -----
