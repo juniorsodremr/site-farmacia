@@ -989,19 +989,24 @@
                   <input id="cad-cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" />
                   <span class="hint">O CPF faz parte do seu cadastro na loja. A confirmação de que o telefone é seu é feita pelo código de segurança, aqui em cima.</span>
                 </div>
+                <div class="field">
+                  <label for="cad-cep">CEP</label>
+                  <input id="cad-cep" type="text" inputmode="numeric" placeholder="00000-000" />
+                  <span class="hint">Digite o CEP que a rua, o bairro e a cidade preenchem sozinhos.</span>
+                </div>
+                <div class="field">
+                  <label for="cad-rua">Rua / Avenida *</label>
+                  <input id="cad-rua" type="text" autocomplete="street-address" placeholder="Nome da rua" />
+                </div>
                 <div class="field-row">
-                  <div class="field">
-                    <label for="cad-rua">Rua / Avenida *</label>
-                    <input id="cad-rua" type="text" autocomplete="street-address" placeholder="Nome da rua" />
-                  </div>
                   <div class="field">
                     <label for="cad-numero">Número *</label>
                     <input id="cad-numero" type="text" placeholder="Nº" />
                   </div>
-                </div>
-                <div class="field">
-                  <label for="cad-complemento">Complemento</label>
-                  <input id="cad-complemento" type="text" placeholder="Apto, bloco, casa… (opcional)" />
+                  <div class="field">
+                    <label for="cad-complemento">Complemento</label>
+                    <input id="cad-complemento" type="text" placeholder="Apto, bloco, casa… (opcional)" />
+                  </div>
                 </div>
                 <div class="field-row">
                   <div class="field">
@@ -1940,17 +1945,39 @@
             var bairro = textInput("f-bairro", "text", "Bairro");
             var cidade = textInput("f-cidade", "text", "Cidade"); cidade.value = "São Gonçalo";
             var ref = textInput("f-referencia", "text", "Ponto de referência (opcional)");
-            var rA = el_("div", "field-row");
-            rA.appendChild(field("CEP *", cep));
-            rA.appendChild(field("Número *", numero));
-            addressBox.appendChild(rA);
+            addressBox.appendChild(field("CEP *", cep, "Digite o CEP que a rua, o bairro e a cidade preenchem sozinhos."));
             addressBox.appendChild(field("Rua *", rua));
-            addressBox.appendChild(field("Complemento", compl));
+            var rA = el_("div", "field-row");
+            rA.appendChild(field("Número *", numero));
+            rA.appendChild(field("Complemento", compl));
+            addressBox.appendChild(rA);
             var rB = el_("div", "field-row");
             rB.appendChild(field("Bairro *", bairro));
             rB.appendChild(field("Cidade *", cidade));
             addressBox.appendChild(rB);
             addressBox.appendChild(field("Referência", ref));
+
+            /* CEP preenche rua, bairro e cidade sozinhos (consulta
+               pública do ViaCEP). Busca quando o CEP fica completo e
+               muda; se a consulta falhar, a cliente digita na mão. */
+            var cepConsultado = "";
+            function consultarCep() {
+              var d = digits(cep.value);
+              if (d.length !== 8 || d === cepConsultado) return;
+              cepConsultado = d;
+              fetch("https://viacep.com.br/ws/" + d + "/json/", { headers: { "Accept": "application/json" } })
+                .then(function (r) { return r.json(); })
+                .then(function (v) {
+                  if (!v || v.erro) return;
+                  if (v.logradouro) rua.value = v.logradouro;
+                  if (v.bairro) bairro.value = v.bairro;
+                  if (v.localidade) cidade.value = v.localidade;
+                  if (!numero.value) numero.focus();
+                })
+                .catch(function () {});
+            }
+            cep.addEventListener("input", consultarCep);
+            cep.addEventListener("blur", consultarCep);
             form.appendChild(addressBox);
 
             btnUsarSalvo = el_("button", "btn btn-light", "Usar meu endereço salvo");
@@ -2855,6 +2882,33 @@
         aplicarMascara(cadTel, maskTelefone);
         aplicarMascara(cadCpf, maskCpf);
 
+        /* CEP do cadastro: preenche rua, bairro e cidade sozinhos
+           (consulta pública do ViaCEP), igual ao formulário de reserva. */
+        (function cepCadastro() {
+          var cepIn = document.getElementById("cad-cep");
+          if (!cepIn) return;
+          var consultado = "";
+          function consultar() {
+            var d = digits(cepIn.value);
+            if (d.length !== 8 || d === consultado) return;
+            consultado = d;
+            fetch("https://viacep.com.br/ws/" + d + "/json/", { headers: { "Accept": "application/json" } })
+              .then(function (r) { return r.json(); })
+              .then(function (v) {
+                if (!v || v.erro) return;
+                var poe = function (id, val) { var n = document.getElementById(id); if (n && val) n.value = val; };
+                poe("cad-rua", v.logradouro);
+                poe("cad-bairro", v.bairro);
+                poe("cad-cidade", v.localidade);
+                var num = document.getElementById("cad-numero");
+                if (num && !num.value) num.focus();
+              })
+              .catch(function () {});
+          }
+          cepIn.addEventListener("input", consultar);
+          cepIn.addEventListener("blur", consultar);
+        })();
+
         function setCadStatus(msg, warn) {
           if (!msg) { cadStatus.hidden = true; cadStatus.textContent = ""; return; }
           cadStatus.textContent = msg;
@@ -2927,6 +2981,7 @@
             };
             if (cad.nome && !cadNome.value.trim()) cadNome.value = cad.nome;
             poeSeVazio("cad-cpf", cad.cpf);
+            poeSeVazio("cad-cep", cad.cep);
             poeSeVazio("cad-rua", cad.rua);
             poeSeVazio("cad-numero", cad.numero);
             poeSeVazio("cad-complemento", cad.complemento);
@@ -2978,6 +3033,7 @@
           var nome = cadNome.value.trim();
           var tel = cadTel.value.trim();
           var cpf = cadCpf.value.trim();
+          var cepCad = document.getElementById("cad-cep").value.trim();
           var rua = document.getElementById("cad-rua").value.trim();
           var numero = document.getElementById("cad-numero").value.trim();
           var complemento = document.getElementById("cad-complemento").value.trim();
@@ -3013,7 +3069,7 @@
             cpf: cpf,
             endereco: enderecoCompleto,
             numero: numeroCompleto,
-            cep: "",
+            cep: cepCad,
             rua: rua,
             numeroSimples: numero,
             complemento: complemento,
