@@ -1898,6 +1898,16 @@
 
           var entregaAtual = "retirada";
           var addressBox = null;
+          var savedBox = null;
+          var savedInfo = null;
+          var btnUsarSalvo = null;
+          var cadSalvo = null;
+          var usarSalvo = false;
+          function atualizarEnderecoVisivel() {
+            var ehEntrega = entregaAtual === "entrega";
+            if (savedBox) savedBox.hidden = !(ehEntrega && usarSalvo && cadSalvo);
+            if (addressBox) addressBox.hidden = !ehEntrega || (usarSalvo && !!cadSalvo);
+          }
 
           if (state.aceitaEntrega) {
             var radioWrap = el_("div", "field");
@@ -1912,7 +1922,7 @@
               if (idx === 0) r.checked = true;
               r.addEventListener("change", function () {
                 entregaAtual = opt[0];
-                if (addressBox) addressBox.hidden = entregaAtual !== "entrega";
+                atualizarEnderecoVisivel();
               });
               card.appendChild(r);
               card.appendChild(document.createTextNode(opt[1]));
@@ -1942,6 +1952,23 @@
             addressBox.appendChild(rB);
             addressBox.appendChild(field("Referência", ref));
             form.appendChild(addressBox);
+
+            btnUsarSalvo = el_("button", "btn btn-light", "Usar meu endereço salvo");
+            btnUsarSalvo.type = "button";
+            btnUsarSalvo.hidden = true;
+            btnUsarSalvo.style.marginBottom = "10px";
+            btnUsarSalvo.addEventListener("click", function () { usarSalvo = true; atualizarEnderecoVisivel(); });
+            addressBox.insertBefore(btnUsarSalvo, addressBox.firstChild);
+
+            savedBox = el_("div", "address-fields");
+            savedBox.hidden = true;
+            savedInfo = el_("p", "cart-note", "");
+            savedBox.appendChild(savedInfo);
+            var btnOutro = el_("button", "btn btn-light", "Usar outro endereço");
+            btnOutro.type = "button";
+            btnOutro.addEventListener("click", function () { usarSalvo = false; atualizarEnderecoVisivel(); });
+            savedBox.appendChild(btnOutro);
+            form.appendChild(savedBox);
           }
 
           var obs = document.createElement("textarea");
@@ -1978,16 +2005,32 @@
 
             var entrega = state.aceitaEntrega && entregaAtual === "entrega";
             var endereco = null;
+            var enderecoVeioDoSalvo = false;
             if (entrega) {
-              var g = function (id) { var n = document.getElementById(id); return n ? n.value.trim() : ""; };
-              endereco = {
-                cep: g("f-cep"), rua: g("f-rua"), numero: g("f-numero"),
-                complemento: g("f-complemento"), bairro: g("f-bairro"),
-                cidade: g("f-cidade"), referencia: g("f-referencia")
-              };
-              if (!endereco.cep || !endereco.rua || !endereco.numero || !endereco.bairro || !endereco.cidade) {
-                showError("Para entrega, preencha CEP, rua, número, bairro e cidade.");
-                return;
+              if (usarSalvo && cadSalvo && (cadSalvo.rua || cadSalvo.numero)) {
+                /* Cliente já cadastrada: usa o endereço salvo, sem
+                   pedir os campos de novo. */
+                endereco = {
+                  cep: cadSalvo.cep || "", rua: cadSalvo.rua || "", numero: cadSalvo.numero || "",
+                  complemento: cadSalvo.complemento || "", bairro: cadSalvo.bairro || "",
+                  cidade: cadSalvo.cidade || "", referencia: cadSalvo.referencia || ""
+                };
+                enderecoVeioDoSalvo = true;
+                if (!endereco.rua || !endereco.numero || !endereco.bairro || !endereco.cidade) {
+                  showError("Seu endereço salvo está incompleto. Toque em “Usar outro endereço” e complete os dados.");
+                  return;
+                }
+              } else {
+                var g = function (id) { var n = document.getElementById(id); return n ? n.value.trim() : ""; };
+                endereco = {
+                  cep: g("f-cep"), rua: g("f-rua"), numero: g("f-numero"),
+                  complemento: g("f-complemento"), bairro: g("f-bairro"),
+                  cidade: g("f-cidade"), referencia: g("f-referencia")
+                };
+                if (!endereco.cep || !endereco.rua || !endereco.numero || !endereco.bairro || !endereco.cidade) {
+                  showError("Para entrega, preencha CEP, rua, número, bairro e cidade.");
+                  return;
+                }
               }
             }
 
@@ -2005,6 +2048,19 @@
             submit.disabled = true;
             submit.textContent = "Enviando…";
             api("/reservas", { method: "POST", body: payload }).then(function (r) {
+              /* Quem digitou os dados na reserva já fica com eles salvos
+                 (neste aparelho e na Área do cliente) pra não precisar
+                 digitar de novo na próxima compra. */
+              if (entrega && endereco && !enderecoVeioDoSalvo) {
+                salvarCadastroDaReserva({
+                  nome: nomeV, telefone: digits(telV),
+                  cep: endereco.cep, rua: endereco.rua, numero: endereco.numero,
+                  complemento: endereco.complemento, bairro: endereco.bairro,
+                  cidade: endereco.cidade, referencia: endereco.referencia
+                });
+              } else {
+                salvarCadastroLocal({ nome: nomeV, telefone: digits(telV) });
+              }
               renderConfirmation(r, tinhaEncomenda);
               state.cart = [];
               updateCartBadge();
@@ -2015,6 +2071,50 @@
               showError(msg + " Se preferir, peça pelo WhatsApp da loja: (21) 99543-3862.");
             });
           });
+
+          /* Pré-preenchimento do formulário de reserva:
+             1) o espelho local deste aparelho (o que ela digitou numa
+                reserva anterior já vem preenchido);
+             2) se o telefone já foi validado aqui, o cadastro salvo no
+                servidor — aí o endereço nem é pedido de novo: aparece o
+                resumo do endereço salvo com a opção de usar outro. */
+          (function prefillReserva() {
+            var poe = function (input, v) { if (input && v) input.value = v; };
+            var local = lerCadastroLocal();
+            if (local) {
+              if (local.nome && !nome.value) nome.value = local.nome;
+              if (local.telefone && !tel.value) tel.value = local.telefone;
+              poe(cep, local.cep); poe(rua, local.rua); poe(numero, local.numero);
+              poe(compl, local.complemento); poe(bairro, local.bairro);
+              if (local.cidade) poe(cidade, local.cidade);
+              poe(ref, local.referencia);
+            }
+            var salva = sessaoSalvaLer();
+            if (!salva) return;
+            if (!tel.value) tel.value = salva.telefone;
+            buscarCadastroSalvo(salva.telefone).then(function (cad) {
+              if (!cad || !(cad.rua || cad.numero)) return;
+              cadSalvo = cad;
+              if (cad.nome && !nome.value) nome.value = cad.nome;
+              poe(cep, cad.cep); poe(rua, cad.rua); poe(numero, cad.numero);
+              poe(compl, cad.complemento); poe(bairro, cad.bairro);
+              if (cad.cidade) poe(cidade, cad.cidade);
+              poe(ref, cad.referencia);
+              if (savedInfo) {
+                var partes = [];
+                if (cad.rua) partes.push(cad.rua + (cad.numero ? ", " + cad.numero : ""));
+                if (cad.complemento) partes.push(cad.complemento);
+                if (cad.bairro) partes.push(cad.bairro);
+                if (cad.cidade) partes.push(cad.cidade);
+                savedInfo.textContent = "Entrega no seu endereço salvo: " + partes.join(" — ") +
+                  (cad.referencia ? " (Referência: " + cad.referencia + ")" : "") +
+                  ". Se mudou, toque em “Usar outro endereço”.";
+              }
+              usarSalvo = true;
+              if (btnUsarSalvo) btnUsarSalvo.hidden = false;
+              atualizarEnderecoVisivel();
+            });
+          })();
 
           return form;
         }
@@ -2457,6 +2557,61 @@
           return apiCliente("/api-cliente/mais-comprados", { telefone: telefoneDig, meses: 0, limite: 20 }, token);
         }
 
+        /* ---------- cadastro salvo do cliente ----------
+           Quem já salvou o cadastro (na Área do cliente ou numa reserva
+           anterior) não digita o endereço de novo: a reserva usa o
+           endereço salvo. A LEITURA do cadastro salvo só acontece com a
+           sessão validada pelo código — o servidor recusa sem ela. */
+        var cadastroSalvoCache = {};
+        function buscarCadastroSalvo(telDig) {
+          if (cadastroSalvoCache[telDig] !== undefined) return Promise.resolve(cadastroSalvoCache[telDig]);
+          var token = sessaoPara(telDig);
+          if (!token) return Promise.resolve(null);
+          return apiCliente("/api-cliente/meu-cadastro", { telefone: telDig }, token).then(function (r) {
+            var cad = r && r.cadastro ? r.cadastro : null;
+            cadastroSalvoCache[telDig] = cad;
+            return cad;
+          }).catch(function () { return null; });
+        }
+        /* Espelho local (só neste aparelho/navegador): o que a cliente
+           digita na reserva fica guardado aqui pra pré-preencher na
+           próxima visita, mesmo antes de validar o telefone. */
+        var CHAVE_CADASTRO_LOCAL = "sf_cadastro_local";
+        function lerCadastroLocal() {
+          try {
+            var c = JSON.parse(localStorage.getItem(CHAVE_CADASTRO_LOCAL) || "null");
+            return c && typeof c === "object" ? c : null;
+          } catch (e) { return null; }
+        }
+        function salvarCadastroLocal(dados) {
+          try {
+            var atual = lerCadastroLocal() || {};
+            ["nome", "telefone", "cep", "rua", "numero", "complemento", "bairro", "cidade", "referencia"].forEach(function (k) {
+              if (dados[k]) atual[k] = dados[k];
+            });
+            localStorage.setItem(CHAVE_CADASTRO_LOCAL, JSON.stringify(atual));
+          } catch (e) {}
+        }
+        /* Grava no servidor o que foi digitado na reserva, pra ficar
+           salvo na Área do cliente (aparece lá quando ela validar o
+           telefone). Sem sessão, o servidor aceita a gravação vinda da
+           reserva; a leitura continua exigindo a validação. */
+        function salvarCadastroDaReserva(dados) {
+          salvarCadastroLocal(dados);
+          var enderecoDobrado = dados.rua ? dados.rua + ", " + dados.bairro + " — " + dados.cidade : "";
+          var numeroDobrado = dados.numero ? dados.numero + (dados.complemento ? " — " + dados.complemento : "") : "";
+          apiCliente("/api-cliente/cadastro", {
+            nome: dados.nome, telefone: dados.telefone, cpf: "",
+            endereco: enderecoDobrado, numero: numeroDobrado,
+            cep: dados.cep || "", rua: dados.rua || "", numeroSimples: dados.numero || "",
+            complemento: dados.complemento || "", bairro: dados.bairro || "",
+            cidade: dados.cidade || "", referencia: dados.referencia || "",
+            origem: "reserva"
+          }, sessaoPara(dados.telefone) || undefined).then(function () {
+            delete cadastroSalvoCache[dados.telefone];
+          }).catch(function () {});
+        }
+
         /* ---------- verificação por código de segurança ----------
            Estrutura do fluxo (canal de envio definido pela loja: SMS):
            1) telefone completo → aparece a etapa de envio;
@@ -2755,6 +2910,31 @@
         function aoTelefoneValidado() {
           consultarCadastro();
           revelarCompras(true);
+          preencherFormularioComCadastroSalvo();
+        }
+        /* Se já existe um cadastro salvo pra este telefone (salvo aqui
+           na área ou vindo de uma reserva), traz os dados pro
+           formulário — a cliente confere e só toca em Salvar se mudar
+           alguma coisa. */
+        function preencherFormularioComCadastroSalvo() {
+          var tel = digits(cadTel.value);
+          if (tel.length < 10) return;
+          buscarCadastroSalvo(tel).then(function (cad) {
+            if (!cad) return;
+            var poeSeVazio = function (id, v) {
+              var n = document.getElementById(id);
+              if (n && v && !n.value.trim()) n.value = v;
+            };
+            if (cad.nome && !cadNome.value.trim()) cadNome.value = cad.nome;
+            poeSeVazio("cad-cpf", cad.cpf);
+            poeSeVazio("cad-rua", cad.rua);
+            poeSeVazio("cad-numero", cad.numero);
+            poeSeVazio("cad-complemento", cad.complemento);
+            poeSeVazio("cad-bairro", cad.bairro);
+            poeSeVazio("cad-cidade", cad.cidade);
+            poeSeVazio("cad-referencia", cad.referencia);
+            if (cad.rua) setCadStatus("Trouxe os dados do seu cadastro salvo — confira e, se mudar algo, toque em Salvar.", false);
+          });
         }
 
         var verifCad = criarVerificacao("cad", aoTelefoneValidado);
@@ -2833,6 +3013,12 @@
             cpf: cpf,
             endereco: enderecoCompleto,
             numero: numeroCompleto,
+            cep: "",
+            rua: rua,
+            numeroSimples: numero,
+            complemento: complemento,
+            bairro: bairro,
+            cidade: cidade,
             referencia: referencia
           }, tokenSalvar).then(function () {
             if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
