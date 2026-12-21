@@ -1238,10 +1238,30 @@
 
         function api(path, options) {
           options = options || {};
+          var metodo = options.method || "GET";
+          /* Leituras (GET) tentam de novo sozinhas em caso de falha
+             passageira da rede ou do sistema: sem isso, uma piscada
+             na primeira abertura jogava o site direto pro aviso de
+             "catálogo indisponível" e os produtos não apareciam até
+             a pessoa recarregar a página na mão. Envios (POST) nunca
+             repetem, pra não duplicar reserva nem código. */
+          var tentativas = metodo === "GET" ? 3 : 1;
+          function tentar(n) {
+            return apiUmaVez(path, options, metodo).catch(function (err) {
+              var repetivel = !err.status || err.status >= 500 || err.status === 429;
+              if (n >= tentativas || !repetivel) throw err;
+              var espera = n === 1 ? 1200 : 3000;
+              return new Promise(function (resolve) { setTimeout(resolve, espera); }).then(function () { return tentar(n + 1); });
+            });
+          }
+          return tentar(1);
+        }
+
+        function apiUmaVez(path, options, metodo) {
           var headers = { "X-Api-Key": API_KEY, "Accept": "application/json" };
           if (options.body) headers["Content-Type"] = "application/json";
           return fetch(API_BASE + path, {
-            method: options.method || "GET",
+            method: metodo,
             headers: headers,
             body: options.body ? JSON.stringify(options.body) : undefined
           }).then(function (res) {
