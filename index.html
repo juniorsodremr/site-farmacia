@@ -2245,28 +2245,50 @@
            As consultas de clientes do FarmaERP exigem a chave secreta, que
            nunca pode ficar no navegador: quem chama a API é o servidor da
            área do cliente (pasta servidor-area-cliente), e só depois que o
-           código de segurança é validado — ele devolve uma sessão de 30
-           minutos e repassa a consulta já com telefoneConfirmado: true.
+           código de segurança é validado — ele devolve uma sessão longa
+           (180 dias) e repassa a consulta já com telefoneConfirmado: true.
            SERVIDOR_CLIENTE fica vazio até esse servidor ser instalado e o
            endereço dele ser preenchido aqui; enquanto isso, a área do
            cliente avisa que a consulta está sendo ativada e oferece o
            WhatsApp da loja — nunca mostra dado que não veio da consulta.
-           A sessão fica só na memória desta visita: nada é gravado em
-           cookie ou no armazenamento do navegador. */
+           A sessão fica salva no navegador do próprio aparelho do
+           cliente (pedido do Junior em 2026-12-21): quem já validou o
+           telefone uma vez entra direto nas próximas visitas daquele
+           aparelho, sem gastar outro SMS; em outro aparelho, valida
+           de novo. O dado sensível continua vindo só da consulta ao
+           servidor — o que fica salvo é só o telefone e a sessão. */
         var SERVIDOR_CLIENTE = "https://area-cliente.85.31.231.58.sslip.io";
+        var SESSAO_DIAS = 180;
+        var CHAVE_SESSAO_SALVA = "sf_area_cliente_sessao";
         var clienteSessao = null; /* { telefone, token, expira } */
 
+        function sessaoSalvaLer() {
+          try {
+            var s = JSON.parse(localStorage.getItem(CHAVE_SESSAO_SALVA) || "null");
+            if (s && s.telefone && s.token && Date.now() <= s.expira) return s;
+          } catch (e) {}
+          return null;
+        }
         function sessaoPara(tel) {
+          if (!clienteSessao) {
+            var salva = sessaoSalvaLer();
+            if (salva) clienteSessao = salva;
+          }
           if (!clienteSessao) return null;
           if (clienteSessao.telefone !== tel) return null;
-          if (Date.now() > clienteSessao.expira) { clienteSessao = null; return null; }
+          if (Date.now() > clienteSessao.expira) { limparSessao(tel); return null; }
           return clienteSessao.token;
         }
         function guardarSessao(tel, token) {
-          clienteSessao = { telefone: tel, token: token, expira: Date.now() + 30 * 60 * 1000 };
+          clienteSessao = { telefone: tel, token: token, expira: Date.now() + SESSAO_DIAS * 24 * 60 * 60 * 1000 };
+          try { localStorage.setItem(CHAVE_SESSAO_SALVA, JSON.stringify(clienteSessao)); } catch (e) {}
         }
         function limparSessao(tel) {
           if (clienteSessao && clienteSessao.telefone === tel) clienteSessao = null;
+          try {
+            var salva = JSON.parse(localStorage.getItem(CHAVE_SESSAO_SALVA) || "null");
+            if (salva && salva.telefone === tel) localStorage.removeItem(CHAVE_SESSAO_SALVA);
+          } catch (e) {}
         }
 
         function apiCliente(rota, corpo, token) {
@@ -2623,6 +2645,19 @@
             setCadStatus("", false);
           }
         });
+
+        /* Aparelho já validado numa visita anterior: preenche o telefone
+           salvo e entra direto, sem pedir código de novo. */
+        (function restaurarSessaoSalva() {
+          var salva = sessaoSalvaLer();
+          if (!salva) return;
+          if (!cadTel.value) cadTel.value = salva.telefone;
+          var tel = digits(cadTel.value);
+          if (tel.length >= 10 && sessaoPara(tel)) {
+            verifCad.mostrarPara(tel);
+            aoTelefoneValidado();
+          }
+        })();
 
         cadForm.addEventListener("submit", function (ev) {
           ev.preventDefault();
