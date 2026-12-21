@@ -951,6 +951,7 @@
                   <div class="consult-status" id="cad-verif-status" role="status" aria-live="polite" hidden></div>
                 </div>
                 <div class="consult-status" id="cad-status" role="status" aria-live="polite" hidden></div>
+                <div id="cad-dados">
                 <div class="field">
                   <label for="cad-nome">Nome completo *</label>
                   <input id="cad-nome" type="text" autocomplete="name" placeholder="Seu nome" />
@@ -994,6 +995,7 @@
                   Enviar cadastro pelo WhatsApp
                 </button>
                 <p class="cart-note">Se a validação acima já encontrou seu cadastro, você não precisa enviar nada — nas próximas compras é só informar o telefone. Se o telefone ainda não tem cadastro, ao enviar o WhatsApp abre com seus dados já preenchidos pra loja concluir a inclusão no sistema dela.</p>
+                </div>
               </form>
 
               <div class="mc-inside" id="minhas-compras" hidden>
@@ -2584,6 +2586,10 @@
         function aoEncontrarCadastro(data) {
           var nome = data && data.cliente && data.cliente.nome ? data.cliente.nome : "";
           if (nome && !cadNome.value.trim()) cadNome.value = nome;
+          /* Já tem cadastro: o formulário de cadastro novo some — ele só
+             serve pra quem ainda não é cadastrado. */
+          var blocoDados = document.getElementById("cad-dados");
+          if (blocoDados) blocoDados.hidden = true;
           setCadStatus("Cadastro encontrado" + (nome ? ": " + nome : "") + "! Esse telefone já está cadastrado na loja — você não precisa se cadastrar de novo e não precisa esperar a loja confirmar. Suas compras estão no grupo Minhas compras, que abriu logo abaixo, aqui dentro.", false);
         }
 
@@ -2595,6 +2601,8 @@
           var token = sessaoPara(tel);
           if (!token) return;
           if (cadConsultando || cadConsultadoPara === tel) return;
+          var blocoDadosIni = document.getElementById("cad-dados");
+          if (blocoDadosIni) blocoDadosIni.hidden = false;
           cadConsultando = true;
           cadConsultadoPara = tel;
           setCadStatus("Telefone validado. Consultando o cadastro da loja…", false);
