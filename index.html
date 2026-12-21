@@ -3045,12 +3045,15 @@
             });
             if (entregaFlag !== null) state.aceitaEntrega = entregaFlag;
             setCatalogUp();
-            return api("/categorias");
-          }).then(function (data) {
-            var cats = asArray(data, ["categorias", "itens", "dados"]);
-            buildChips(cats);
-            refreshChipStates();
+            /* Produtos e categorias carregam EM PARALELO: a primeira
+               tela de produtos não espera as categorias chegarem —
+               a abertura do site fica bem mais rápida. */
             loadProducts(true);
+            return api("/categorias").then(function (data) {
+              var cats = asArray(data, ["categorias", "itens", "dados"]);
+              buildChips(cats);
+              refreshChipStates();
+            }).catch(function () { /* sem as abas de categoria, mas o catálogo segue */ });
           }).catch(function () {
             setCatalogDown();
           });
