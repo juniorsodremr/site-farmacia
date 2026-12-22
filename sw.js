@@ -3,7 +3,7 @@
    emergência da página inicial se a rede cair. As consultas ao sistema
    da loja (catálogo, reservas e área do cliente) passam SEMPRE pela
    rede — nada de resposta guardada para elas. */
-var CACHE = "sf-app-v18";
+var CACHE = "sf-app-v19";
 var CORE = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {

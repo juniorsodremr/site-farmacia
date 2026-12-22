@@ -2806,6 +2806,26 @@
               if (partes.length === 2 && partes[0] && partes[1]) return s;
             }
           } catch (e) {}
+          /* Cópia de segurança no cookie (v19): no iPhone, o aplicativo
+             instalado pode perder o que foi gravado no armazenamento
+             local quando ele é fechado — foi o que aconteceu com o
+             Junior em 2026-12-22: validou, fechou o app, reabriu e a
+             validação tinha sumido. O cookie é gravado pela camada de
+             rede e resiste a esse fechamento. Se a sessão estiver só no
+             cookie, ela volta pro armazenamento local daqui. */
+          try {
+            var m = document.cookie.match(/(?:^|; )sf_sessao=([^;]*)/);
+            if (m) {
+              var c = JSON.parse(decodeURIComponent(m[1]));
+              if (c && c.telefone && c.token && Date.now() <= c.expira) {
+                var p2 = String(c.token).split(".");
+                if (p2.length === 2 && p2[0] && p2[1]) {
+                  try { localStorage.setItem(CHAVE_SESSAO_SALVA, JSON.stringify(c)); } catch (e2) {}
+                  return c;
+                }
+              }
+            }
+          } catch (e) {}
           return null;
         }
         function sessaoPara(tel) {
@@ -2821,6 +2841,11 @@
         function guardarSessao(tel, token) {
           clienteSessao = { telefone: tel, token: token, expira: Date.now() + SESSAO_DIAS * 24 * 60 * 60 * 1000 };
           try { localStorage.setItem(CHAVE_SESSAO_SALVA, JSON.stringify(clienteSessao)); } catch (e) {}
+          /* Segunda cópia, no cookie (v19) — ver sessaoSalvaLer. */
+          try {
+            document.cookie = "sf_sessao=" + encodeURIComponent(JSON.stringify(clienteSessao)) +
+              "; max-age=" + (SESSAO_DIAS * 24 * 60 * 60) + "; path=/; SameSite=Lax; Secure";
+          } catch (e) {}
         }
         function limparSessao(tel) {
           if (clienteSessao && clienteSessao.telefone === tel) clienteSessao = null;
@@ -2828,6 +2853,7 @@
             var salva = JSON.parse(localStorage.getItem(CHAVE_SESSAO_SALVA) || "null");
             if (salva && salva.telefone === tel) localStorage.removeItem(CHAVE_SESSAO_SALVA);
           } catch (e) {}
+          try { document.cookie = "sf_sessao=; max-age=0; path=/; SameSite=Lax; Secure"; } catch (e) {}
         }
 
         function apiCliente(rota, corpo, token) {
