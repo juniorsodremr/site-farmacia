@@ -1013,11 +1013,11 @@
                   <div class="envelope-head">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
                     <div>
-                      <strong>Seu cadastro está salvo</strong>
+                      <strong>Sobre</strong>
                       <p id="cad-envelope-resumo"></p>
                     </div>
                   </div>
-                  <button class="btn btn-light" type="button" id="cad-envelope-btn" style="width:100%">Abrir meu envelope</button>
+                  <button class="btn btn-light" type="button" id="cad-envelope-btn" style="width:100%">Abrir o Sobre</button>
                 </div>
                 <div id="cad-dados">
                 <div class="field">
@@ -3034,16 +3034,26 @@
           if (cad && cad.cidade) partes.push(cad.cidade);
           cadEnvelopeResumo.textContent = ((cad && cad.nome) ? cad.nome : "Cliente") +
             (partes.length ? " — " + partes.join(" · ") : "") +
-            ". Seus dados ficam guardados aqui dentro — toque para abrir e ver ou corrigir.";
+            ". Seu cadastro está salvo aqui dentro — toque em Abrir o Sobre para ver o endereço completo ou corrigir algo.";
           cadEnvelope.hidden = false;
           envelopeAberto = false;
           cadDadosBox.hidden = true;
-          cadEnvelopeBtn.textContent = "Abrir meu envelope";
+          cadEnvelopeBtn.textContent = "Abrir o Sobre";
         }
         if (cadEnvelopeBtn) cadEnvelopeBtn.addEventListener("click", function () {
           envelopeAberto = !envelopeAberto;
           cadDadosBox.hidden = !envelopeAberto;
-          cadEnvelopeBtn.textContent = envelopeAberto ? "Fechar o envelope" : "Abrir meu envelope";
+          cadEnvelopeBtn.textContent = envelopeAberto ? "Fechar o Sobre" : "Abrir o Sobre";
+        });
+        /* Depois de salvar (botão mostrando "Cadastro salvo"), se a
+           pessoa mexer em qualquer campo, o botão volta a ser "Salvar"
+           pra ela poder gravar a mudança. */
+        cadForm.addEventListener("input", function () {
+          var b = cadForm.querySelector("button[type=submit]");
+          if (b && b.textContent === "Cadastro salvo") {
+            b.disabled = false;
+            b.textContent = "Salvar";
+          }
         });
         var cadNome = document.getElementById("cad-nome");
         var cadTel = document.getElementById("cad-telefone");
@@ -3159,7 +3169,7 @@
             poeSeVazio("cad-bairro", cad.bairro);
             poeSeVazio("cad-cidade", cad.cidade);
             poeSeVazio("cad-referencia", cad.referencia);
-            if (cad.rua) setCadStatus("Trouxe os dados do seu cadastro salvo — eles estão guardados no seu envelope, aqui embaixo. Toque em Abrir meu envelope se quiser ver ou mudar algo.", false);
+            if (cad.rua) setCadStatus("Trouxe os dados do seu cadastro salvo — eles estão guardados na caixinha Sobre, aqui embaixo. Toque em Abrir o Sobre se quiser ver ou mudar algo.", false);
             if (cad.rua || cad.numero) mostrarEnvelope(cad);
           });
         }
@@ -3249,7 +3259,10 @@
             cidade: cidade,
             referencia: referencia
           }, tokenSalvar).then(function () {
-            if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
+            /* Pedido do Junior (2026-12-22): salvou, o próprio botão
+               muda para "Cadastro salvo" — e em seguida a tela do
+               formulário sai e os dados vão para a caixinha Sobre. */
+            if (btnSalvar) { btnSalvar.disabled = true; btnSalvar.textContent = "Cadastro salvo"; }
             /* Sincronização (2026-12-22): o que foi salvo na Área do
                cliente também fica no espelho deste aparelho, pra reserva
                já abrir com nome e endereço preenchidos aqui mesmo. */
@@ -3258,7 +3271,8 @@
               numero: numero, complemento: complemento, bairro: bairro,
               cidade: cidade, referencia: referencia
             });
-            mostrarEnvelope({ nome: nome, rua: rua, numero: numero, bairro: bairro, cidade: cidade });
+            var cadQueSalvou = { nome: nome, rua: rua, numero: numero, bairro: bairro, cidade: cidade };
+            setTimeout(function () { mostrarEnvelope(cadQueSalvou); }, 900);
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
           }).catch(function (err) {
