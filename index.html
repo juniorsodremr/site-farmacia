@@ -2193,7 +2193,15 @@
               observacao: obs.value.trim() || undefined
             };
             if (emailV) payload.cliente.email = emailV;
-            if (entrega && endereco) payload.endereco = endereco;
+            if (entrega && endereco) payload.endereco = {
+              /* A API do FarmaERP chama a rua de "logradouro" — com o
+                 nome "rua" ela ignora o campo e recusa a entrega com
+                 "informe rua, número e bairro" (provado em teste real
+                 em 2026-12-22). */
+              cep: endereco.cep, logradouro: endereco.rua, numero: endereco.numero,
+              complemento: endereco.complemento, bairro: endereco.bairro,
+              cidade: endereco.cidade, referencia: endereco.referencia
+            };
 
             var tinhaEncomenda = state.cart.some(function (i) { return i.encomenda; });
             submit.disabled = true;
