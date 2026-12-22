@@ -3298,7 +3298,17 @@
           api("/lojas").then(function (data) {
             var lojas = asArray(data, ["lojas", "itens", "dados"]);
             if (!lojas.length) throw new Error("sem lojas");
-            var loja = lojas[0];
+            /* O site é SÓ da loja do Rocha: a loja é escolhida pelo ID
+               fixo do Rocha, nunca pela ordem da lista — a API já mudou
+               a ordem e devolveu Cordeirinho primeiro, e o site inteiro
+               (catálogo, preços, estoque e reservas) passou a seguir a
+               loja errada. */
+            var LOJA_ROCHA_ID = "01a14ae7-c84d-7a7f-95c7-ab9921359761";
+            var loja = null;
+            for (var li = 0; li < lojas.length; li++) {
+              if (String(lojas[li].id) === LOJA_ROCHA_ID) { loja = lojas[li]; break; }
+            }
+            if (!loja) loja = lojas[0];
             state.loja = loja;
             state.lojaId = loja.id;
             var entregaFlag = null;
