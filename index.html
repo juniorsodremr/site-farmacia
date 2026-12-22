@@ -1317,6 +1317,12 @@
             method: metodo,
             headers: headers,
             body: options.body ? JSON.stringify(options.body) : undefined,
+            /* Sem cópia guardada (v20, pedido do Junior em 2026-12-22):
+               TODA abertura e TODO toque no Atualizar buscam os dados
+               direto do sistema da loja — produtos, preços e estoque
+               sempre do momento, nunca de uma resposta velha guardada
+               pelo navegador. */
+            cache: "no-store",
             signal: ctrl ? ctrl.signal : undefined
           }).then(function (res) {
             return res.text().then(function (txt) {
