@@ -1440,6 +1440,18 @@
            2026-12-22): aparece só com a categoria Medicamentos ativa,
            avisando que no site só há medicamentos sem receita e que
            tarjados/controlados são pelo WhatsApp da loja. */
+        /* Depois de tocar em Atualizar, a página volta com ?atualizado=<hora>.
+           Nesse carregamento, as fotos dos produtos também são buscadas de
+           novo (endereço com a marca da atualização), pra NADA ficar de uma
+           cópia velha — pedido do Junior em 2026-12-22: "quando colocar para
+           atualizar, tem que atualizar tudo, até o meu próprio servidor". */
+        var ATUAL_STAMP = "";
+        try { ATUAL_STAMP = new URLSearchParams(window.location.search).get("atualizado") || ""; } catch (e) { ATUAL_STAMP = ""; }
+        function fotoFresca(url) {
+          if (!ATUAL_STAMP || !url || url.indexOf("data:") === 0) return url;
+          return url + (url.indexOf("?") >= 0 ? "&" : "?") + "atual=" + ATUAL_STAMP;
+        }
+
         function atualizarAvisoTarja() {
           if (!el.avisoTarja) return;
           var nome = (state.catNomes && state.catNomes[state.categoria]) || "";
@@ -1468,7 +1480,7 @@
           var fotos = Array.isArray(p.fotos) ? p.fotos : [];
           if (fotos.length && fotos[0]) {
             var img = document.createElement("img");
-            img.src = fotos[0];
+            img.src = fotoFresca(fotos[0]);
             img.alt = p.nome || "";
             img.loading = "lazy";
             img.addEventListener("error", function () {
@@ -1731,7 +1743,7 @@
           if (fotos.length) {
             mainWrap = el_("div", "detail-photo");
             mainImg = document.createElement("img");
-            mainImg.src = fotos[0];
+            mainImg.src = fotoFresca(fotos[0]);
             mainImg.alt = p.nome || "";
             mainWrap.appendChild(mainImg);
             c.appendChild(mainWrap);
@@ -1741,11 +1753,11 @@
                 var b = el_("button", idx === 0 ? "active" : "");
                 b.type = "button";
                 var ti = document.createElement("img");
-                ti.src = f;
+                ti.src = fotoFresca(f);
                 ti.alt = "";
                 b.appendChild(ti);
                 b.addEventListener("click", function () {
-                  mainImg.src = f;
+                  mainImg.src = fotoFresca(f);
                   thumbs.querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
                   b.classList.add("active");
                 });
@@ -1925,7 +1937,7 @@
             var fotos = Array.isArray(p.fotos) ? p.fotos.filter(Boolean) : [];
             if (fotos.length) {
               var img = document.createElement("img");
-              img.src = fotos[0];
+              img.src = fotoFresca(fotos[0]);
               img.alt = "";
               img.loading = "lazy";
               card.appendChild(img);
