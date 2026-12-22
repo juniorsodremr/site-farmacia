@@ -251,6 +251,17 @@
       .chip:hover { border-color: var(--green); }
       .chip.active { background: var(--green); border-color: var(--green); color: #fff; }
       .chip-promo.active { background: var(--red); border-color: var(--red); }
+      .aviso-tarja {
+        background: #fdecec;
+        border: 2px solid #d32f2f;
+        color: #b71c1c;
+        border-radius: 12px;
+        padding: 12px 16px;
+        font-weight: 700;
+        margin: 0 0 14px;
+        line-height: 1.45;
+      }
+      .aviso-tarja a { color: #b71c1c; text-decoration: underline; }
       .sort-row {
         display: flex;
         align-items: center;
@@ -926,6 +937,10 @@
               </select>
             </div>
 
+            <div class="aviso-tarja" id="aviso-tarja" hidden>
+              Atenção: aqui no site estão apenas os medicamentos que <strong>não precisam de receita</strong>. Se você procura <strong>produtos tarjados ou controlados</strong>, que só são vendidos com receita, <a href="https://wa.me/5521995433862" target="_blank" rel="noopener">fale com a nossa loja pelo WhatsApp</a> que a gente te atende.
+            </div>
+
             <p class="catalog-status" id="catalog-status" aria-live="polite">Carregando produtos…</p>
             <div class="grid" id="product-grid"></div>
             <div class="empty-msg" id="empty-msg" hidden>Nenhum produto encontrado. Tente outra busca ou outra categoria.</div>
@@ -1194,6 +1209,7 @@
           loadMoreRow: document.getElementById("load-more-row"),
           loadMore: document.getElementById("btn-load-more"),
           chips: document.getElementById("category-chips"),
+          avisoTarja: document.getElementById("aviso-tarja"),
           chipPromo: document.getElementById("chip-promo"),
           chipDisp: document.getElementById("chip-disponivel"),
           sortSelect: document.getElementById("sort-select"),
@@ -1348,6 +1364,7 @@
 
         function buildChips(categorias) {
           el.chips.textContent = "";
+          state.catNomes = {};
           var todas = el_("button", "chip" + (state.categoria === "" ? " active" : ""), "Todas");
           todas.type = "button";
           todas.addEventListener("click", function () { selectCategoria(""); });
@@ -1357,6 +1374,7 @@
             var nome = c.nome || c.titulo || c.slug || "";
             var valor = c.slug != null && c.slug !== "" ? String(c.slug) : (c.id != null ? String(c.id) : nome);
             if (!nome) return;
+            state.catNomes[valor] = nome;
             var b = el_("button", "chip" + (state.categoria === valor ? " active" : ""), nome);
             b.type = "button";
             b.setAttribute("data-cat", valor);
@@ -1375,6 +1393,17 @@
           el.chipPromo.setAttribute("aria-pressed", state.promocao ? "true" : "false");
           el.chipDisp.classList.toggle("active", state.disponivel);
           el.chipDisp.setAttribute("aria-pressed", state.disponivel ? "true" : "false");
+          atualizarAvisoTarja();
+        }
+        /* Aviso vermelho da área de Medicamentos (pedido do Junior em
+           2026-12-22): aparece só com a categoria Medicamentos ativa,
+           avisando que no site só há medicamentos sem receita e que
+           tarjados/controlados são pelo WhatsApp da loja. */
+        function atualizarAvisoTarja() {
+          if (!el.avisoTarja) return;
+          var nome = (state.catNomes && state.catNomes[state.categoria]) || "";
+          var norm = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+          el.avisoTarja.hidden = norm !== "medicamentos";
         }
         function selectCategoria(valor) {
           state.categoria = valor;
