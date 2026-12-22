@@ -1306,10 +1306,18 @@
         function apiUmaVez(path, options, metodo) {
           var headers = { "X-Api-Key": API_KEY, "Accept": "application/json" };
           if (options.body) headers["Content-Type"] = "application/json";
+          /* Limite de tempo por tentativa (v18): uma chamada que TRAVA
+             sem responder (aconteceu no aplicativo instalado do Junior:
+             "Carregando produtos..." eterno) nunca virava erro, então a
+             repetição automática nem começava. Com o limite, a chamada
+             travada é cancelada e entra na repetição normal. */
+          var ctrl = ("AbortController" in window) ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 15000) : null;
           return fetch(API_BASE + path, {
             method: metodo,
             headers: headers,
-            body: options.body ? JSON.stringify(options.body) : undefined
+            body: options.body ? JSON.stringify(options.body) : undefined,
+            signal: ctrl ? ctrl.signal : undefined
           }).then(function (res) {
             return res.text().then(function (txt) {
               var data = null;
@@ -1323,6 +1331,12 @@
               }
               return data;
             });
+          }).then(function (data) {
+            if (timer) clearTimeout(timer);
+            return data;
+          }, function (err) {
+            if (timer) clearTimeout(timer);
+            throw err;
           });
         }
 
@@ -3388,6 +3402,26 @@
             cidade: cidade,
             referencia: referencia
           }, tokenSalvar).then(function () {
+            /* Invalida a consulta em cache deste telefone: sem isso, uma
+               busca de cadastro feita antes de salvar (que guardou "nada")
+               continuava valendo na mesma visita e a reserva não enxergava
+               o cadastro recém-salvo até recarregar a página. */
+            delete cadastroSalvoCache[telDigitos];
+            /* Confirmação de verdade (v18, depois do vídeo do Junior em
+               2026-12-22): não basta o envio responder ok — o site RELÊ o
+               cadastro no servidor e só mostra "Cadastro salvo" e a
+               caixinha Sobre se o endereço estiver MESMO gravado lá.
+               Sem isso, um salvamento que não gravou parecia salvo. */
+            return Promise.race([
+              buscarCadastroSalvo(telDigitos),
+              new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 12000); })
+            ]);
+          }).then(function (cadConfirmado) {
+            if (!cadConfirmado || !cadConfirmado.rua) {
+              if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
+              erro("Toquei em Salvar, mas não consegui confirmar que o cadastro ficou gravado no servidor da loja. Toque em Salvar de novo — se continuar assim, avise a loja no WhatsApp: (21) 99543-3862.", null);
+              return;
+            }
             /* Pedido do Junior (2026-12-22): salvou, o próprio botão
                muda para "Cadastro salvo" — e em seguida a tela do
                formulário sai e os dados vão para a caixinha Sobre. */
@@ -3400,16 +3434,11 @@
               numero: numero, complemento: complemento, bairro: bairro,
               cidade: cidade, referencia: referencia
             });
-            var cadQueSalvou = { nome: nome, rua: rua, numero: numero, bairro: bairro, cidade: cidade };
-            /* Invalida a consulta em cache deste telefone: sem isso, uma
-               busca de cadastro feita antes de salvar (que guardou "nada")
-               continuava valendo na mesma visita e a reserva não enxergava
-               o cadastro recém-salvo até recarregar a página. */
-            delete cadastroSalvoCache[telDigitos];
             /* 2,5s (não 0,9s): tempo de a pessoa LER o botão "Cadastro
                salvo" antes de o formulário sair e ir para o Sobre —
-               foi exatamente essa leitura que o Junior pediu. */
-            setTimeout(function () { mostrarEnvelope(cadQueSalvou); }, 2500);
+               foi exatamente essa leitura que o Junior pediu. O Sobre
+               mostra os dados COMO VIERAM DO SERVIDOR (a confirmação). */
+            setTimeout(function () { mostrarEnvelope(cadConfirmado); }, 2500);
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
           }).catch(function (err) {
