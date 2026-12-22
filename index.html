@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
-    <meta name="description" content="Drogaria Super Fácil do Rocha, em São Gonçalo — farmácia com preço popular, entrega grátis no raio de 5 km. Reserve pelo site e pague na loja ou na entrega." />
+    <meta name="description" content="Drogaria Super Fácil do Rocha, em São Gonçalo — farmácia com preço popular, entrega grátis no raio de 5 km. Faça seu pedido pelo site e pague na loja ou na entrega." />
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#00a651" />
@@ -848,14 +848,14 @@
         <nav class="header-nav" aria-label="Navegação principal">
           <button class="btn btn-outline" id="btn-cliente" type="button">Área do cliente</button>
           <button class="btn btn-outline" id="btn-instalar-app" type="button">Instalar app</button>
-          <button class="btn btn-outline" id="btn-minha-reserva" type="button">Minha reserva</button>
+          <button class="btn btn-outline" id="btn-minha-reserva" type="button">Meu pedido</button>
           <button class="btn btn-outline" id="btn-atualizar" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             Atualizar
           </button>
           <button class="btn btn-green" id="btn-carrinho" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></svg>
-            Reserva
+            Pedido
             <span class="cart-count" id="cart-count" hidden>0</span>
           </button>
         </nav>
@@ -877,7 +877,7 @@
         <div class="wrap hero-in">
           <div>
             <h1>Preço <span class="hl-red">popular</span> e <span class="hl-green">entrega</span> na sua casa</h1>
-            <p>Receba em casa sem pagar entrega: a Drogaria Super Fácil, bem no centro do Rocha, entrega grátis no raio de 5 km. Perfumaria, higiene, bebê e tudo para o dia a dia com preço popular. Reserve pelo site e pague na loja ou na entrega — ou peça direto pelo WhatsApp.</p>
+            <p>Receba em casa sem pagar entrega: a Drogaria Super Fácil, bem no centro do Rocha, entrega grátis no raio de 5 km. Perfumaria, higiene, bebê e tudo para o dia a dia com preço popular. Faça seu pedido pelo site e pague na loja ou na entrega — ou peça direto pelo WhatsApp.</p>
             <div class="hero-facts">
               <span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>
@@ -906,7 +906,7 @@
       <section class="catalog" id="catalogo">
         <div class="wrap">
           <h2>Catálogo da loja</h2>
-          <p class="sub">Medicamentos, perfumaria, higiene, bebê e muito mais da loja do Rocha. Reserve aqui e pague na loja ou na entrega — sua reserva fica garantida por 24 horas. Não achou em estoque? Reserve do mesmo jeito: a gente busca o produto pra você, pronto para retirada a partir de 1 hora.</p>
+          <p class="sub">Medicamentos, perfumaria, higiene, bebê e muito mais da loja do Rocha. Faça seu pedido aqui e pague na loja ou na entrega — seu pedido fica guardado por 24 horas. Não achou em estoque? Peça do mesmo jeito: a gente busca o produto pra você, pronto para retirada a partir de 1 hora.</p>
 
           <div class="receita">
             <div class="receita-text">
@@ -1160,7 +1160,7 @@
     <div class="modal-backdrop" id="cart-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cart-title">
         <div class="modal-head">
-          <h3 id="cart-title">Sua reserva</h3>
+          <h3 id="cart-title">Seu pedido</h3>
           <button class="modal-close" type="button" data-close="cart-backdrop" aria-label="Fechar">✕</button>
         </div>
         <div id="cart-content"></div>
@@ -1171,13 +1171,13 @@
     <div class="modal-backdrop" id="lookup-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lookup-title">
         <div class="modal-head">
-          <h3 id="lookup-title">Consultar minha reserva</h3>
+          <h3 id="lookup-title">Consultar meu pedido</h3>
           <button class="modal-close" type="button" data-close="lookup-backdrop" aria-label="Fechar">✕</button>
         </div>
         <form class="reserva-form" id="lookup-form" style="margin-top:0">
           <div class="field-row">
             <div class="field">
-              <label for="lookup-codigo">Código da reserva</label>
+              <label for="lookup-codigo">Código do pedido</label>
               <input id="lookup-codigo" type="text" autocomplete="off" placeholder="Ex.: A1B2C3" maxlength="10" required />
             </div>
             <div class="field">
@@ -1480,10 +1480,10 @@
           body.appendChild(name);
           if (emPromo) body.appendChild(el_("div", "price-old", fmtBRL(precoDe)));
           body.appendChild(el_("div", "price", preco != null ? fmtBRL(preco) : "Consulte a loja"));
-          if (semEstoque) body.appendChild(el_("div", "card-note", "Sem estoque na loja — reserve que a gente busca pra você. Retirada a partir de 1 hora."));
+          if (semEstoque) body.appendChild(el_("div", "card-note", "Sem estoque na loja — peça que a gente busca pra você. Retirada a partir de 1 hora."));
 
           var actions = el_("div", "card-actions");
-          var add = el_("button", "btn btn-green", semEstoque ? "Reservar" : "Adicionar à reserva");
+          var add = el_("button", "btn btn-green", semEstoque ? "Pedir" : "Adicionar ao pedido");
           add.type = "button";
           if (preco == null) { add.disabled = true; }
           else {
@@ -1570,7 +1570,26 @@
           el.status.textContent = "Carregando produtos…";
           el.loadMoreRow.hidden = true;
 
+          /* Medicamentos é a maior lista (mais de 9 mil produtos) e o
+             sistema da farmácia demora ~8 segundos pra responder essa
+             categoria (medido em 2026-12-22; as outras respondem em
+             menos de 1 segundo). Sem este aviso, a tela fica parada em
+             "Carregando produtos…" e a pessoa acha que travou e sai —
+             foi o que aconteceu com o Junior no celular. Se passar de
+             2,5 segundos, avisa que está demorando mas está vindo, e
+             segue esperando a resposta pelo tempo que for preciso. */
+          var nomeCatAtual = (state.catNomes && state.catNomes[state.categoria]) || "";
+          var normCatAtual = nomeCatAtual.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+          var ehMedicamentos = normCatAtual === "medicamentos";
+          var avisoDemora = setTimeout(function () {
+            if (!state.carregando) return;
+            el.status.textContent = ehMedicamentos
+              ? "Carregando produtos… Medicamentos é a maior lista da loja e pode demorar alguns segundos. Não saia desta tela — os produtos já estão vindo."
+              : "Carregando produtos… está demorando um pouco, mas já está vindo. Não saia desta tela.";
+          }, 2500);
+
           api("/produtos?" + montarParams(state.pagina + 1, PER_PAGE, false).toString()).then(function (data) {
+            clearTimeout(avisoDemora);
             state.carregando = false;
             var itens = asArray(data, ["itens", "produtos", "dados", "data"]);
             state.pagina = (data && data.pagina) ? data.pagina : state.pagina + 1;
@@ -1582,6 +1601,7 @@
             atualizarStatus(state.itens.length);
             el.loadMoreRow.hidden = !(state.pagina < state.paginas);
           }).catch(function () {
+            clearTimeout(avisoDemora);
             state.carregando = false;
             if (state.itens.length === 0) setCatalogDown();
             else el.status.textContent = "Não foi possível carregar mais produtos agora. Tente de novo em instantes.";
@@ -1717,7 +1737,7 @@
           if (p.marca) c.appendChild(el_("div", "card-brand", p.marca));
           if (emPromo) c.appendChild(el_("div", "price-old", fmtBRL(precoDe)));
           c.appendChild(el_("div", "price", preco != null ? fmtBRL(preco) : "Consulte a loja"));
-          c.appendChild(el_("p", "detail-desc", semEstoque ? "Sem estoque na loja agora — mas você pode reservar do mesmo jeito: a gente procura o produto pra você e ele fica pronto para retirada a partir de 1 hora depois da reserva. Se a gente não conseguir encontrar, avisamos você e cancelamos a reserva, sem custo nenhum." : "Disponível na loja do Rocha."));
+          c.appendChild(el_("p", "detail-desc", semEstoque ? "Sem estoque na loja agora — mas você pode pedir do mesmo jeito: a gente procura o produto pra você e ele fica pronto para retirada a partir de 1 hora depois do pedido. Se a gente não conseguir encontrar, avisamos você e cancelamos o pedido, sem custo nenhum." : "Disponível na loja do Rocha."));
           if (p.descricao) {
             var d = el_("p", "detail-desc");
             d.textContent = p.descricao;
@@ -1740,7 +1760,7 @@
           row.appendChild(ctrl);
           c.appendChild(row);
 
-          var add = el_("button", "btn btn-green", semEstoque ? "Reservar sob encomenda" : "Adicionar à reserva");
+          var add = el_("button", "btn btn-green", semEstoque ? "Pedir sob encomenda" : "Adicionar ao pedido");
           add.type = "button";
           add.style.width = "100%";
           if (preco == null) add.disabled = true;
@@ -1806,7 +1826,7 @@
           c.textContent = "";
 
           if (!state.cart.length) {
-            c.appendChild(el_("p", "detail-desc", "Sua reserva está vazia. Volte ao catálogo e toque em “Adicionar à reserva” nos produtos que você quer."));
+            c.appendChild(el_("p", "detail-desc", "Seu pedido está vazio. Volte ao catálogo e toque em “Adicionar ao pedido” nos produtos que você quer."));
             return;
           }
 
@@ -1829,13 +1849,13 @@
           });
 
           var totalRow = el_("div", "cart-total-row");
-          totalRow.appendChild(el_("span", "", "Total da reserva"));
+          totalRow.appendChild(el_("span", "", "Total do pedido"));
           var strong = el_("strong", "", fmtBRL(cartTotal()));
           totalRow.appendChild(strong);
           c.appendChild(totalRow);
-          c.appendChild(el_("p", "cart-note", "Sem pagamento agora: você paga na loja ou na entrega. A reserva vale por 24 horas."));
+          c.appendChild(el_("p", "cart-note", "Sem pagamento agora: você paga na loja ou na entrega. O pedido vale por 24 horas."));
           if (state.cart.some(function (i) { return i.encomenda; })) {
-            c.appendChild(el_("p", "cart-note", "Sua reserva tem item sob encomenda: a loja vai procurar pra você. Para retirada na loja, ele fica pronto a partir de 1 hora depois da reserva. Se a loja não encontrar algum item, ela avisa você e cancela esse item — sem custo."));
+            c.appendChild(el_("p", "cart-note", "Seu pedido tem item sob encomenda: a loja vai procurar pra você. Para retirada na loja, ele fica pronto a partir de 1 hora depois do pedido. Se a loja não encontrar algum item, ela avisa você e cancela esse item — sem custo."));
           }
 
           var strip = el_("div", "ja-comprou");
@@ -1876,7 +1896,7 @@
           var comProduto = (itens || []).filter(function (it) { return it && it.produto && it.produto.id != null && precoVenda(it.produto) != null; });
           if (!comProduto.length) return;
           box.appendChild(el_("h3", "", "Você já comprou — peça de novo"));
-          box.appendChild(el_("p", "mc-sub", "Deslize para o lado e toque em Adicionar para colocar na sua reserva."));
+          box.appendChild(el_("p", "mc-sub", "Deslize para o lado e toque em Adicionar para colocar no seu pedido."));
           var trilho = el_("div", "ja-comprou-trilho");
           comProduto.forEach(function (it) {
             var p = it.produto;
@@ -2026,6 +2046,9 @@
           });
 
           var entregaAtual = "retirada";
+          var pickupBox = null;
+          var diaBuscaValor = "";
+          var horaBuscaInput = null;
           var addressBox = null;
           var savedBox = null;
           var savedInfo = null;
@@ -2036,6 +2059,7 @@
             var ehEntrega = entregaAtual === "entrega";
             if (savedBox) savedBox.hidden = !(ehEntrega && usarSalvo && cadSalvo);
             if (addressBox) addressBox.hidden = !ehEntrega || (usarSalvo && !!cadSalvo);
+            if (pickupBox) pickupBox.hidden = ehEntrega;
           }
 
           if (state.aceitaEntrega) {
@@ -2122,16 +2146,87 @@
             form.appendChild(savedBox);
           }
 
+          /* Dia e horário de busca (pedido do Junior em 2026-12-22):
+             quem retira na loja informa o dia e o horário que vem
+             buscar. O sistema não tem campo próprio pra isso — a
+             informação vai no começo da observação do pedido, que é
+             onde a loja lê. Vale hoje ou amanhã, dentro das 24 horas
+             que o pedido fica guardado. */
+          pickupBox = el_("div", "address-fields");
+          pickupBox.appendChild(el_("label", "", "Quando você vem buscar?"));
+          var diaRadios = el_("div", "radio-row");
+          var fmtDM = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+          var fmtSem = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short" });
+          [0, 1].forEach(function (d) {
+            var data = new Date(Date.now() + d * 24 * 60 * 60 * 1000);
+            var rotulo = (d === 0 ? "Hoje" : "Amanhã") + " (" + fmtSem.format(data).replace(".", "") + ", " + fmtDM.format(data) + ")";
+            var card = el_("label", "radio-card");
+            var r = document.createElement("input");
+            r.type = "radio";
+            r.name = "busca-dia";
+            r.value = rotulo;
+            r.addEventListener("change", function () { diaBuscaValor = rotulo; });
+            card.appendChild(r);
+            card.appendChild(document.createTextNode(rotulo));
+            diaRadios.appendChild(card);
+          });
+          pickupBox.appendChild(diaRadios);
+          horaBuscaInput = document.createElement("input");
+          horaBuscaInput.type = "time";
+          horaBuscaInput.id = "f-busca-hora";
+          pickupBox.appendChild(field("Horário", horaBuscaInput, "Horário da loja: seg a sáb, 7h às 22h; dom e feriados, 7h às 15h30."));
+          form.appendChild(pickupBox);
+
           var obs = document.createElement("textarea");
           obs.id = "f-observacao";
           obs.placeholder = "Algum recado pra loja? (opcional)";
           form.appendChild(field("Observação", obs));
 
+          /* Forma de pagamento no final da venda (pedido do Junior em
+             2026-12-22). A função já existe no sistema (FarmaERP):
+             formaPagamento dinheiro/pix/debito/credito e, no dinheiro,
+             trocoPara em centavos. Aqui só coletamos a escolha. */
+          var pagamentoAtual = "";
+          var payWrap = el_("div", "field");
+          payWrap.appendChild(el_("label", "", "Como vai pagar?"));
+          var payRadios = el_("div", "radio-row");
+          var trocoBox = el_("div", "address-fields");
+          trocoBox.hidden = true;
+          var trocoInput = textInput("f-troco", "text", "Ex.: 50");
+          trocoInput.inputMode = "numeric";
+          trocoBox.appendChild(field("Troco para quanto? (R$)", trocoInput, "Só preencher se precisar de troco. Deixe em branco se for pagar o valor exato."));
+          [["dinheiro", "Dinheiro"], ["pix", "Pix"], ["debito", "Cartão de débito"], ["credito", "Cartão de crédito"]].forEach(function (opt) {
+            var card = el_("label", "radio-card");
+            var r = document.createElement("input");
+            r.type = "radio";
+            r.name = "pagamento";
+            r.value = opt[0];
+            r.addEventListener("change", function () {
+              pagamentoAtual = opt[0];
+              trocoBox.hidden = pagamentoAtual !== "dinheiro";
+            });
+            card.appendChild(r);
+            card.appendChild(document.createTextNode(opt[1]));
+            payRadios.appendChild(card);
+          });
+          payWrap.appendChild(payRadios);
+          form.appendChild(payWrap);
+          form.appendChild(trocoBox);
+
+          function parseTroco(s) {
+            s = String(s || "").replace(/[^\d.,]/g, "");
+            if (!s) return 0;
+            var m = s.match(/^(\d+)[.,](\d{1,2})$/);
+            if (m) return parseInt(m[1], 10) * 100 + parseInt((m[2] + "0").slice(0, 2), 10);
+            var so = parseInt(s.replace(/[^\d]/g, ""), 10);
+            return isNaN(so) ? 0 : so * 100;
+          }
+
           var errBox = el_("div", "form-error");
           errBox.hidden = true;
           form.appendChild(errBox);
 
-          var submit = el_("button", "btn btn-green", "Confirmar reserva");
+          var submit = el_("button", "btn btn-green", "Confirmar pedido");
           submit.type = "submit";
           submit.style.width = "100%";
           form.appendChild(submit);
@@ -2148,10 +2243,10 @@
             var nomeV = nome.value.trim();
             var telV = tel.value.trim();
             var emailV = email.value.trim();
-            if (!nomeV) { showError("Informe seu nome para a gente separar a reserva."); nome.focus(); return; }
+            if (!nomeV) { showError("Informe seu nome para a gente separar o pedido."); nome.focus(); return; }
             if (digits(telV).length < 10) { showError("Informe um telefone válido com DDD (ex.: 21 99999-9999)."); tel.focus(); return; }
             if (emailV && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailV)) { showError("O e-mail parece incompleto — confira ou deixe em branco."); email.focus(); return; }
-            if (!state.cart.length) { showError("Sua reserva está vazia."); return; }
+            if (!state.cart.length) { showError("Seu pedido está vazio."); return; }
             if (!state.lojaId) { showError("A loja está indisponível no momento. Tente pelo WhatsApp."); return; }
 
             var entrega = state.aceitaEntrega && entregaAtual === "entrega";
@@ -2185,14 +2280,37 @@
               }
             }
 
+            var buscaTexto = "";
+            var obsFinal = obs.value.trim();
+            if (!entrega) {
+              if (!diaBuscaValor || !horaBuscaInput || !horaBuscaInput.value) {
+                showError("Informe o dia e o horário que você vem buscar o pedido.");
+                return;
+              }
+              buscaTexto = diaBuscaValor + " às " + horaBuscaInput.value;
+              obsFinal = ("Buscar na loja: " + buscaTexto + "." + (obsFinal ? " Recado: " + obsFinal : "")).slice(0, 500);
+            }
+
             var payload = {
               lojaId: state.lojaId,
               cliente: { nome: nomeV, telefone: telV },
               itens: state.cart.map(function (i) { return { produtoId: i.id, quantidade: i.qty }; }),
               entrega: entrega,
-              observacao: obs.value.trim() || undefined
+              observacao: obsFinal || undefined
             };
             if (emailV) payload.cliente.email = emailV;
+            if (!pagamentoAtual) { showError("Escolha como vai pagar: dinheiro, Pix, débito ou crédito."); return; }
+            payload.formaPagamento = pagamentoAtual;
+            if (pagamentoAtual === "dinheiro" && trocoInput.value.trim()) {
+              var trocoCent = parseTroco(trocoInput.value);
+              if (trocoCent > 0) {
+                if (trocoCent < cartTotal()) {
+                  showError("O troco precisa ser para um valor maior ou igual ao total do pedido (" + fmtBRL(cartTotal()) + ").");
+                  return;
+                }
+                payload.trocoPara = trocoCent;
+              }
+            }
             if (entrega && endereco) payload.endereco = {
               /* A API do FarmaERP chama a rua de "logradouro" — com o
                  nome "rua" ela ignora o campo e recusa a entrega com
@@ -2220,13 +2338,13 @@
               } else {
                 salvarCadastroLocal({ nome: nomeV, telefone: digits(telV) });
               }
-              renderConfirmation(r, tinhaEncomenda);
+              renderConfirmation(r, tinhaEncomenda, buscaTexto);
               state.cart = [];
               updateCartBadge();
             }).catch(function (err) {
               submit.disabled = false;
-              submit.textContent = "Confirmar reserva";
-              var msg = err && err.message ? err.message : "Não foi possível enviar a reserva agora.";
+              submit.textContent = "Confirmar pedido";
+              var msg = err && err.message ? err.message : "Não foi possível enviar o pedido agora.";
               showError(msg + " Se preferir, peça pelo WhatsApp da loja: (21) 99543-3862.");
             });
           });
@@ -2286,20 +2404,23 @@
           return form;
         }
 
-        function renderConfirmation(r, tinhaEncomenda) {
+        function renderConfirmation(r, tinhaEncomenda, buscaTexto) {
           var c = el.cartContent;
           c.textContent = "";
           var box = el_("div", "confirm-box");
-          box.appendChild(el_("p", "", "Reserva feita! Guarde o seu código:"));
+          box.appendChild(el_("p", "", "Pedido feito! Guarde o seu código:"));
           box.appendChild(el_("div", "confirm-code", String((r && r.codigo) || "—")));
           if (r && typeof r.total === "number") {
             box.appendChild(el_("p", "", "Total: " + fmtBRL(r.total)));
           }
           if (r && r.expiraEm) {
-            box.appendChild(el_("p", "", "Válida até " + fmtData(r.expiraEm) + " — a loja segura seus produtos até lá."));
+            box.appendChild(el_("p", "", "Vale até " + fmtData(r.expiraEm) + " — a loja guarda seus produtos até lá."));
+          }
+          if (buscaTexto) {
+            box.appendChild(el_("p", "", "Você vem buscar: " + buscaTexto + "."));
           }
           if (tinhaEncomenda) {
-            box.appendChild(el_("p", "cart-note", "Tem item sob encomenda na sua reserva: a loja vai procurar pra você e ele fica pronto para retirada a partir de 1 hora. Se a loja não encontrar, ela te avisa e cancela o item — você não paga nada por isso."));
+            box.appendChild(el_("p", "cart-note", "Tem item sob encomenda no seu pedido: a loja vai procurar pra você e ele fica pronto para retirada a partir de 1 hora. Se a loja não encontrar, ela te avisa e cancela o item — você não paga nada por isso."));
           }
           box.appendChild(el_("p", "cart-note", "O pagamento é feito na loja ou na entrega — nada é cobrado agora. Se a loja precisar falar com você, chama no telefone informado."));
           var ok = el_("button", "btn btn-green", "Continuar comprando");
@@ -2329,7 +2450,7 @@
           el.lookupError.hidden = true;
           el.lookupResult.hidden = true;
           if (!codigo || digits(telefone).length < 10) {
-            el.lookupError.textContent = "Informe o código da reserva e o telefone com DDD usados na reserva.";
+            el.lookupError.textContent = "Informe o código do pedido e o telefone com DDD usados no pedido.";
             el.lookupError.hidden = false;
             return;
           }
@@ -2343,7 +2464,7 @@
             el.lookupSubmit.disabled = false;
             el.lookupSubmit.textContent = "Consultar";
             el.lookupError.textContent = (err && err.status === 404)
-              ? "Não encontramos uma reserva com esse código e telefone. Confira os dados e tente de novo."
+              ? "Não encontramos um pedido com esse código e telefone. Confira os dados e tente de novo."
               : "Não foi possível consultar agora. Tente de novo em instantes ou chama a loja no WhatsApp: (21) 99543-3862.";
             el.lookupError.hidden = false;
           });
@@ -2357,7 +2478,7 @@
           head.appendChild(el_("span", "status-pill", statusLabel(r.status)));
           box.appendChild(head);
           if (r.codigo) box.appendChild(el_("div", "", "Código: " + r.codigo));
-          if (r.expiraEm) box.appendChild(el_("div", "", "Válida até: " + fmtData(r.expiraEm)));
+          if (r.expiraEm) box.appendChild(el_("div", "", "Vale até: " + fmtData(r.expiraEm)));
           var itens = asArray(r, ["itens", "items"]);
           itens.forEach(function (it) {
             var nome = it.nome || (it.produto && it.produto.nome) || "Produto";
@@ -2988,7 +3109,7 @@
         function marcarAdicionado(b) {
           var original = "Comprar de novo";
           b.disabled = true;
-          b.textContent = "Adicionado à reserva";
+          b.textContent = "Adicionado ao pedido";
           setTimeout(function () { b.disabled = false; b.textContent = original; }, 2200);
         }
         function botaoComprarDeNovoPorId(produtoId, nomeFallback) {
@@ -3407,7 +3528,7 @@
           var itens = asArray(data, ["itens", "produtos", "dados"]);
           if (!itens.length) return;
           mcFrequentes.appendChild(el_("h3", "", "O que você mais compra"));
-          mcFrequentes.appendChild(el_("p", "mc-sub", "Seus produtos mais frequentes na loja — toque em “Comprar de novo” pra colocar na reserva."));
+          mcFrequentes.appendChild(el_("p", "mc-sub", "Seus produtos mais frequentes na loja — toque em “Comprar de novo” pra colocar no pedido."));
           itens.forEach(function (it) {
             var linha = el_("div", "compra-item");
             linha.style.border = "1px solid var(--line)";
