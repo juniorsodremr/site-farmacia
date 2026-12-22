@@ -3736,7 +3736,55 @@
           });
         }
 
+        /* ---------- Atualização automática de versão (v22) ----------
+           Exigência do Junior em 2026-12-22: publicação nova NÃO pode
+           obrigar ninguém a excluir o aplicativo e baixar de novo. No
+           MESMO endereço e no MESMO app instalado, a versão nova tem que
+           entrar sozinha, como atualização de dados. Por isso a página
+           confere, ao abrir e ao voltar pra frente, se o servidor já está
+           servindo uma versão mais nova (lendo o sw.js servido, sem usar
+           cópia guardada): se estiver, ela aplica a atualização uma vez
+           (limpa as cópias do app e recarrega) — sem tocar na validação
+           nem no cadastro salvos, que continuam valendo. */
+        var VERSAO_ATUAL = "sf-app-v22";
+        var _verifVersaoEm = 0;
+        function verificarVersaoNova() {
+          var agora = Date.now();
+          if (agora - _verifVersaoEm < 30000) return;
+          _verifVersaoEm = agora;
+          fetch("/sw.js?verifica=" + agora, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+            var m = /sf-app-v\d+/.exec(txt || "");
+            if (!m) return;
+            var servida = m[0];
+            if (servida === VERSAO_ATUAL) return;
+            var aplicada = "";
+            try { aplicada = localStorage.getItem("sf_versao_aplicada") || ""; } catch (e) { aplicada = ""; }
+            if (aplicada === servida) return;
+            try { localStorage.setItem("sf_versao_aplicada", servida); } catch (e) {}
+            /* Versão nova no servidor: aplica sozinha, uma vez. */
+            var recarregar = function () {
+              window.location.replace(window.location.pathname + "?atualizado=" + Date.now());
+            };
+            var limpar = function () {
+              if (!("caches" in window)) { recarregar(); return; }
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).then(recarregar, recarregar);
+            };
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              }).then(limpar, limpar);
+            } else { limpar(); }
+          }).catch(function () { /* sem rede: segue na versão atual */ });
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) verificarVersaoNova();
+        });
+        window.addEventListener("focus", verificarVersaoNova);
+
         init();
+        verificarVersaoNova();
       })();
     </script>
     <script>
