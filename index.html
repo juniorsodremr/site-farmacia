@@ -701,6 +701,17 @@
       .consult-status[hidden] { display: none; }
 
       /* ---------- Verificação por código de segurança ---------- */
+      .envelope-card {
+        border: 2px dashed var(--verde-escuro, #0a6e35);
+        border-radius: 14px;
+        padding: 16px;
+        margin: 14px 0;
+        background: #f2fbf5;
+      }
+      .envelope-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+      .envelope-head svg { width: 30px; height: 30px; flex: none; color: var(--verde-escuro, #0a6e35); }
+      .envelope-head strong { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+      .envelope-head p { margin: 0; color: #44543f; font-size: .92rem; }
       .verif {
         margin-top: 14px;
         border: 2px solid var(--green);
@@ -998,6 +1009,16 @@
                   <div class="consult-status" id="cad-verif-status" role="status" aria-live="polite" hidden></div>
                 </div>
                 <div class="consult-status" id="cad-status" role="status" aria-live="polite" hidden></div>
+                <div class="envelope-card" id="cad-envelope" hidden>
+                  <div class="envelope-head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                    <div>
+                      <strong>Seu cadastro está salvo</strong>
+                      <p id="cad-envelope-resumo"></p>
+                    </div>
+                  </div>
+                  <button class="btn btn-light" type="button" id="cad-envelope-btn" style="width:100%">Abrir meu envelope</button>
+                </div>
                 <div id="cad-dados">
                 <div class="field">
                   <label for="cad-nome">Nome completo *</label>
@@ -2994,6 +3015,36 @@
 
         /* ----- cadastro ----- */
         var cadForm = document.getElementById("cad-form");
+
+        /* Envelope do cadastro (pedido do Junior em 2026-12-22): com o
+           cadastro salvo, o formulário não fica aberto — os dados ficam
+           guardados dentro de um "envelope" fechado, com o nome e o
+           endereço resumidos. A pessoa toca em "Abrir meu envelope" e o
+           formulário abre com tudo preenchido, pra ver ou corrigir. */
+        var cadDadosBox = document.getElementById("cad-dados");
+        var cadEnvelope = document.getElementById("cad-envelope");
+        var cadEnvelopeResumo = document.getElementById("cad-envelope-resumo");
+        var cadEnvelopeBtn = document.getElementById("cad-envelope-btn");
+        var envelopeAberto = false;
+        function mostrarEnvelope(cad) {
+          if (!cadEnvelope || !cadDadosBox) return;
+          var partes = [];
+          if (cad && cad.rua) partes.push(cad.rua + (cad.numero ? ", " + cad.numero : ""));
+          if (cad && cad.bairro) partes.push(cad.bairro);
+          if (cad && cad.cidade) partes.push(cad.cidade);
+          cadEnvelopeResumo.textContent = ((cad && cad.nome) ? cad.nome : "Cliente") +
+            (partes.length ? " — " + partes.join(" · ") : "") +
+            ". Seus dados ficam guardados aqui dentro — toque para abrir e ver ou corrigir.";
+          cadEnvelope.hidden = false;
+          envelopeAberto = false;
+          cadDadosBox.hidden = true;
+          cadEnvelopeBtn.textContent = "Abrir meu envelope";
+        }
+        if (cadEnvelopeBtn) cadEnvelopeBtn.addEventListener("click", function () {
+          envelopeAberto = !envelopeAberto;
+          cadDadosBox.hidden = !envelopeAberto;
+          cadEnvelopeBtn.textContent = envelopeAberto ? "Fechar o envelope" : "Abrir meu envelope";
+        });
         var cadNome = document.getElementById("cad-nome");
         var cadTel = document.getElementById("cad-telefone");
         var cadCpf = document.getElementById("cad-cpf");
@@ -3108,7 +3159,8 @@
             poeSeVazio("cad-bairro", cad.bairro);
             poeSeVazio("cad-cidade", cad.cidade);
             poeSeVazio("cad-referencia", cad.referencia);
-            if (cad.rua) setCadStatus("Trouxe os dados do seu cadastro salvo — confira e, se mudar algo, toque em Salvar.", false);
+            if (cad.rua) setCadStatus("Trouxe os dados do seu cadastro salvo — eles estão guardados no seu envelope, aqui embaixo. Toque em Abrir meu envelope se quiser ver ou mudar algo.", false);
+            if (cad.rua || cad.numero) mostrarEnvelope(cad);
           });
         }
 
@@ -3206,6 +3258,7 @@
               numero: numero, complemento: complemento, bairro: bairro,
               cidade: cidade, referencia: referencia
             });
+            mostrarEnvelope({ nome: nome, rua: rua, numero: numero, bairro: bairro, cidade: cidade });
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
           }).catch(function (err) {
