@@ -1934,6 +1934,76 @@
           row1.appendChild(field("E-mail (opcional)", email));
           form.appendChild(row1);
 
+          /* Reconhecimento na reserva (sincronização pedida pelo Junior
+             em 2026-12-22): digitou o telefone completo, o site confere
+             na hora — se esse aparelho já validou esse telefone, busca o
+             cadastro salvo no servidor e preenche tudo; se não validou,
+             oferece a confirmação por código SMS AQUI MESMO, e validando
+             o cadastro salvo entra sozinho. Sem código, nada de dado de
+             outro aparece (regra de segurança da loja). */
+          var resVerifBox = document.createElement("div");
+          resVerifBox.className = "verif";
+          resVerifBox.id = "res-verif";
+          resVerifBox.hidden = true;
+          resVerifBox.innerHTML =
+            "<div class=\"verif-head\">" +
+              "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg>" +
+              "<div><strong>Já tem cadastro na loja?</strong>" +
+              "<p>Se esse telefone já tem cadastro, confirme com o código de segurança enviado por SMS: seus dados e seu endereço salvo preenchem sozinhos, sem digitar tudo de novo. Se ainda não tem, é só ignorar esta caixa e preencher o formulário.</p></div>" +
+            "</div>" +
+            "<div id=\"res-verif-envio\">" +
+              "<span class=\"verif-label\" id=\"res-canal-rotulo\">Canal de envio do código</span>" +
+              "<div class=\"canal-fixo\" aria-labelledby=\"res-canal-rotulo\"><span class=\"canal-sms\">SMS</span><span>Mensagem de texto enviada para este telefone</span></div>" +
+              "<p class=\"hint\">O envio por SMS já é o canal definido pela loja: você recebe os 6 dígitos por mensagem de texto, sem precisar de internet no celular.</p>" +
+              "<button class=\"btn btn-green\" type=\"button\" id=\"res-btn-codigo\" style=\"width:100%\">Enviar código por SMS</button>" +
+            "</div>" +
+            "<div id=\"res-verif-codigo\" hidden>" +
+              "<div class=\"field\"><label for=\"res-codigo\">Código de 6 dígitos que chegou por SMS</label>" +
+              "<input id=\"res-codigo\" class=\"codigo-input\" type=\"text\" inputmode=\"numeric\" autocomplete=\"one-time-code\" placeholder=\"••••••\" maxlength=\"6\" />" +
+              "<span class=\"hint\">O código vale por 10 minutos e é de uso único. Não compartilhe com ninguém.</span></div>" +
+              "<div class=\"verif-actions\"><button class=\"btn btn-green\" type=\"button\" id=\"res-btn-validar\">Validar código</button>" +
+              "<button class=\"link-btn\" type=\"button\" id=\"res-btn-reenviar\" disabled>Reenviar código</button></div>" +
+            "</div>" +
+            "<div class=\"consult-status\" id=\"res-verif-status\" role=\"status\" aria-live=\"polite\" hidden></div>";
+          form.appendChild(resVerifBox);
+
+          var verifRes = null;
+          function garantirVerifRes() {
+            if (!verifRes) {
+              verifRes = criarVerificacao("res", function () {
+                var t = digits(tel.value);
+                if (t.length >= 10) buscarCadastroSalvo(t).then(aplicarCadastroSalvo);
+              });
+            }
+            return verifRes;
+          }
+          var telReconhecido = "";
+          tel.addEventListener("input", function () {
+            var t = digits(tel.value);
+            if (t.length < 10) {
+              telReconhecido = "";
+              if (verifRes) verifRes.ocultar();
+              return;
+            }
+            if (t === telReconhecido) return;
+            telReconhecido = t;
+            var local = lerCadastroLocal();
+            if (local && local.telefone === t) {
+              var poeL = function (input, v) { if (input && v && !input.value) input.value = v; };
+              if (local.nome && !nome.value) nome.value = local.nome;
+              poeL(cep, local.cep); poeL(rua, local.rua); poeL(numero, local.numero);
+              poeL(compl, local.complemento); poeL(bairro, local.bairro);
+              if (local.cidade) poeL(cidade, local.cidade);
+              poeL(ref, local.referencia);
+            }
+            if (sessaoPara(t)) {
+              buscarCadastroSalvo(t).then(aplicarCadastroSalvo);
+              if (verifRes) verifRes.ocultar();
+            } else {
+              garantirVerifRes().mostrarPara(t);
+            }
+          });
+
           var entregaAtual = "retirada";
           var addressBox = null;
           var savedBox = null;
@@ -2132,6 +2202,35 @@
             });
           });
 
+          /* Aplica na reserva um cadastro salvo (buscado no servidor com
+             a sessão validada): preenche os campos e, tendo rua ou
+             número, liga o modo "endereço salvo" — o endereço não é
+             pedido de novo, aparece o resumo com a opção de usar outro. */
+          function aplicarCadastroSalvo(cad) {
+            if (!cad) return;
+            var poe = function (input, v) { if (input && v) input.value = v; };
+            if (cad.nome && !nome.value) nome.value = cad.nome;
+            poe(cep, cad.cep); poe(rua, cad.rua); poe(numero, cad.numero);
+            poe(compl, cad.complemento); poe(bairro, cad.bairro);
+            if (cad.cidade) poe(cidade, cad.cidade);
+            poe(ref, cad.referencia);
+            if (!(cad.rua || cad.numero)) return;
+            cadSalvo = cad;
+            if (savedInfo) {
+              var partes = [];
+              if (cad.rua) partes.push(cad.rua + (cad.numero ? ", " + cad.numero : ""));
+              if (cad.complemento) partes.push(cad.complemento);
+              if (cad.bairro) partes.push(cad.bairro);
+              if (cad.cidade) partes.push(cad.cidade);
+              savedInfo.textContent = "Entrega no seu endereço salvo: " + partes.join(" — ") +
+                (cad.referencia ? " (Referência: " + cad.referencia + ")" : "") +
+                ". Se mudou, toque em “Usar outro endereço”.";
+            }
+            usarSalvo = true;
+            if (btnUsarSalvo) btnUsarSalvo.hidden = false;
+            atualizarEnderecoVisivel();
+          }
+
           /* Pré-preenchimento do formulário de reserva:
              1) o espelho local deste aparelho (o que ela digitou numa
                 reserva anterior já vem preenchido);
@@ -2152,28 +2251,7 @@
             var salva = sessaoSalvaLer();
             if (!salva) return;
             if (!tel.value) tel.value = salva.telefone;
-            buscarCadastroSalvo(salva.telefone).then(function (cad) {
-              if (!cad || !(cad.rua || cad.numero)) return;
-              cadSalvo = cad;
-              if (cad.nome && !nome.value) nome.value = cad.nome;
-              poe(cep, cad.cep); poe(rua, cad.rua); poe(numero, cad.numero);
-              poe(compl, cad.complemento); poe(bairro, cad.bairro);
-              if (cad.cidade) poe(cidade, cad.cidade);
-              poe(ref, cad.referencia);
-              if (savedInfo) {
-                var partes = [];
-                if (cad.rua) partes.push(cad.rua + (cad.numero ? ", " + cad.numero : ""));
-                if (cad.complemento) partes.push(cad.complemento);
-                if (cad.bairro) partes.push(cad.bairro);
-                if (cad.cidade) partes.push(cad.cidade);
-                savedInfo.textContent = "Entrega no seu endereço salvo: " + partes.join(" — ") +
-                  (cad.referencia ? " (Referência: " + cad.referencia + ")" : "") +
-                  ". Se mudou, toque em “Usar outro endereço”.";
-              }
-              usarSalvo = true;
-              if (btnUsarSalvo) btnUsarSalvo.hidden = false;
-              atualizarEnderecoVisivel();
-            });
+            buscarCadastroSalvo(salva.telefone).then(aplicarCadastroSalvo);
           })();
 
           return form;
@@ -3120,6 +3198,14 @@
             referencia: referencia
           }, tokenSalvar).then(function () {
             if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
+            /* Sincronização (2026-12-22): o que foi salvo na Área do
+               cliente também fica no espelho deste aparelho, pra reserva
+               já abrir com nome e endereço preenchidos aqui mesmo. */
+            salvarCadastroLocal({
+              nome: nome, telefone: telDigitos, cep: cepCad, rua: rua,
+              numero: numero, complemento: complemento, bairro: bairro,
+              cidade: cidade, referencia: referencia
+            });
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
           }).catch(function (err) {
