@@ -827,6 +827,10 @@
           <button class="btn btn-outline" id="btn-cliente" type="button">Área do cliente</button>
           <button class="btn btn-outline" id="btn-instalar-app" type="button">Instalar app</button>
           <button class="btn btn-outline" id="btn-minha-reserva" type="button">Minha reserva</button>
+          <button class="btn btn-outline" id="btn-atualizar" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Atualizar
+          </button>
           <button class="btn btn-green" id="btn-carrinho" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M2.5 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></svg>
             Reserva
@@ -3351,6 +3355,39 @@
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js").catch(function () {});
       }
+      /* Botão Atualizar (pedido do Junior em 2026-12-22): quando o
+         catálogo trava no "carregando" por causa de cópia antiga
+         guardada no aparelho, um toque limpa os caches do aplicativo
+         e recarrega o site direto da rede, já na versão nova. NÃO
+         apaga o que está salvo no aparelho: a validação da área do
+         cliente (e o cadastro) continuam valendo, sem código novo. */
+      (function () {
+        var btn = document.getElementById("btn-atualizar");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          btn.disabled = true;
+          btn.textContent = "Atualizando…";
+          var jaFoi = false;
+          var recarregar = function () {
+            if (jaFoi) return;
+            jaFoi = true;
+            window.location.replace(window.location.pathname + "?atualizado=" + Date.now());
+          };
+          var limpezas = [];
+          if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+            limpezas.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(regs.map(function (r) { return r.unregister(); }));
+            }).catch(function () {}));
+          }
+          if (window.caches && caches.keys) {
+            limpezas.push(caches.keys().then(function (nomes) {
+              return Promise.all(nomes.map(function (n) { return caches.delete(n); }));
+            }).catch(function () {}));
+          }
+          Promise.all(limpezas).then(recarregar, recarregar);
+          setTimeout(recarregar, 3000);
+        });
+      })();
       (function () {
         var btn = document.getElementById("btn-instalar-app");
         var box = document.getElementById("instalar-box");
