@@ -3272,7 +3272,15 @@
               cidade: cidade, referencia: referencia
             });
             var cadQueSalvou = { nome: nome, rua: rua, numero: numero, bairro: bairro, cidade: cidade };
-            setTimeout(function () { mostrarEnvelope(cadQueSalvou); }, 900);
+            /* Invalida a consulta em cache deste telefone: sem isso, uma
+               busca de cadastro feita antes de salvar (que guardou "nada")
+               continuava valendo na mesma visita e a reserva não enxergava
+               o cadastro recém-salvo até recarregar a página. */
+            delete cadastroSalvoCache[telDigitos];
+            /* 2,5s (não 0,9s): tempo de a pessoa LER o botão "Cadastro
+               salvo" antes de o formulário sair e ir para o Sobre —
+               foi exatamente essa leitura que o Junior pediu. */
+            setTimeout(function () { mostrarEnvelope(cadQueSalvou); }, 2500);
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
           }).catch(function (err) {
