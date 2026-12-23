@@ -1321,7 +1321,7 @@
       <div class="wrap footer-in">
         <span class="nome">Drogaria Super Fácil</span>
         <p>Rocha · São Gonçalo — preço popular, pertinho de você.</p>
-        <p>Versão 34</p>
+        <p>Versão 35</p>
       </div>
     </footer>
 
@@ -1440,7 +1440,13 @@
       (function () {
         "use strict";
 
-        var API_BASE = "https://farmaerp.85.31.231.58.sslip.io/api/site/v1";
+        /* v35 (2026-12-23): o catálogo é buscado ATRAVÉS do servidor da
+           área do cliente (a "ponte" /api-loja). A chamada direta do
+           celular ao endereço do FarmaERP travava ("Carregando
+           produtos…" eterno, provado no vídeo do Junior), enquanto as
+           chamadas ao servidor da área do cliente — cadastro e login —
+           sempre funcionaram. O servidor busca no FarmaERP por dentro. */
+        var API_BASE = "https://area-cliente.85.31.231.58.sslip.io/api-loja";
         var API_KEY = "fsp_Sj_nIth7RGg2ZAUxE2IyIPEz2PWzh_rLgTqg0U_uAxE";
         var PER_PAGE = 24;
         var MAX_QTY = 10;
@@ -1548,7 +1554,7 @@
         }
 
         function apiUmaVez(path, options, metodo) {
-          var headers = { "X-Api-Key": API_KEY, "Accept": "application/json" };
+          var headers = { "Accept": "application/json" };
           if (options.body) headers["Content-Type"] = "application/json";
           /* Limite de tempo por tentativa (v18): uma chamada que TRAVA
              sem responder (aconteceu no aplicativo instalado do Junior:
@@ -4662,7 +4668,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v34";
+        var VERSAO_ATUAL = "sf-app-v35";
         var _verifVersaoEm = 0;
         /* Correção v32 (pente fino da madrugada de 2026-12-23): a
            versão antiga marcava a versão nova como "já aplicada"
