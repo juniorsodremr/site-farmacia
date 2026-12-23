@@ -87,6 +87,17 @@
         color: var(--ink);
         transition: background .15s ease, border-color .15s ease;
       }
+      .gate-login-title { margin: 2px 0 14px; font-size: 1.05rem; text-align: center; }
+      #gate-login .field { margin-bottom: 12px; }
+      .senha-wrap { position: relative; }
+      .senha-wrap input { width: 100%; padding-right: 48px; }
+      .senha-olho { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 8px; cursor: pointer; color: #5b6b60; display: flex; }
+      .senha-olho svg { width: 22px; height: 22px; }
+      .gate-login-links { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; }
+      .gate-only { display: none; }
+      .modo-gate .gate-only { display: inline-block; }
+      .modo-gate .cliente-modal-sub { display: none; }
+      #gate-esqueci { margin: 0 0 10px; padding-left: 0; }
       .btn-green { background: var(--green); color: #fff; }
       .btn-green:hover { background: var(--green-dark); }
       .btn-green:disabled { background: #9dbfa9; cursor: not-allowed; }
@@ -1016,7 +1027,30 @@
           <p style="margin:0 0 10px"><strong>Bem-vindo(a) à Drogaria Super Fácil!</strong> Identifique-se aqui embaixo pra entrar já com seus dados — ou, se preferir, olhe os produtos primeiro e se identifique na hora do pedido:</p>
           <button class="btn btn-outline" type="button" id="gate-olhar" style="width:100%;margin-bottom:16px">Só olhar os produtos por enquanto</button>
         </div>
+        <div id="gate-login" hidden>
+          <h3 class="gate-login-title">Bem-vindo! Insira seus dados para continuar.</h3>
+          <div class="field">
+            <label for="gate-usuario">Usuário</label>
+            <input id="gate-usuario" type="text" autocomplete="username" placeholder="Seu usuário ou número do celular" />
+          </div>
+          <div class="field">
+            <label for="gate-senha">Senha</label>
+            <div class="senha-wrap">
+              <input id="gate-senha" type="password" autocomplete="current-password" placeholder="Sua senha" />
+              <button class="senha-olho" type="button" id="gate-senha-olho" aria-label="Mostrar ou ocultar a senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+          </div>
+          <button class="link-btn" type="button" id="gate-esqueci">Esqueci a senha</button>
+          <div class="form-error" id="gate-login-error" hidden></div>
+          <button class="btn btn-green" type="button" id="gate-entrar" style="width:100%">Entrar</button>
+          <div class="gate-login-links">
+            <button class="link-btn" type="button" id="gate-cadastrar">Me cadastrar</button>
+            <span aria-hidden="true">·</span>
+            <button class="link-btn" type="button" id="gate-recuperar">Recuperar senha</button>
+          </div>
+        </div>
         <div class="cliente-card">
+          <button class="link-btn gate-only" type="button" id="cad-voltar-login" style="padding-left:0;margin-bottom:8px">← Voltar para a entrada</button>
           <div id="conta-acesso">
             <div id="conta-recuperar-opcoes" hidden>
               <h3>Esqueceu a senha?</h3>
@@ -1287,7 +1321,7 @@
       <div class="wrap footer-in">
         <span class="nome">Drogaria Super Fácil</span>
         <p>Rocha · São Gonçalo — preço popular, pertinho de você.</p>
-        <p>Versão 32</p>
+        <p>Versão 33</p>
       </div>
     </footer>
 
@@ -3765,6 +3799,7 @@
           el.clienteBackdrop.classList.add("modo-gate");
           var gb = document.getElementById("gate-box");
           if (gb) gb.hidden = false;
+          mostrarTelaGate("login");
           openModal(el.clienteBackdrop);
         }
         function liberarGate() {
@@ -3773,11 +3808,92 @@
           el.clienteBackdrop.classList.remove("modo-gate");
           var gb = document.getElementById("gate-box");
           if (gb) gb.hidden = true;
+          var gl = document.getElementById("gate-login");
+          if (gl) gl.hidden = true;
+          var cc = el.clienteBackdrop.querySelector(".cliente-card");
+          if (cc) cc.hidden = false;
         }
         var gateOlharBtn = document.getElementById("gate-olhar");
         if (gateOlharBtn) gateOlharBtn.addEventListener("click", function () {
           liberarGate();
           closeModal(el.clienteBackdrop);
+        });
+
+        /* Tela de entrada nova (v33, desenho do Junior em 2026-12-23,
+           espelhando a tela do app da distribuidora): antes de entrar
+           no site, a primeira coisa e USUARIO + SENHA com o botao
+           Entrar; embaixo, "Me cadastrar" (primeira vez: telefone +
+           codigo SMS + cadastro, o fluxo que ja existia) e "Recuperar
+           senha". O "So olhar os produtos" continua no gate-box. */
+        function mostrarTelaGate(qual) {
+          var gl = document.getElementById("gate-login");
+          var cc = el.clienteBackdrop.querySelector(".cliente-card");
+          if (gl) gl.hidden = qual !== "login";
+          if (cc) cc.hidden = qual !== "card";
+        }
+        var gateEntrarBtn = document.getElementById("gate-entrar");
+        var gateLoginErro = document.getElementById("gate-login-error");
+        function erroGateLogin(msg) {
+          if (!gateLoginErro) return;
+          gateLoginErro.textContent = msg;
+          gateLoginErro.hidden = false;
+        }
+        if (gateEntrarBtn) gateEntrarBtn.addEventListener("click", function () {
+          var usuario = document.getElementById("gate-usuario").value.trim();
+          var senha = document.getElementById("gate-senha").value;
+          if (gateLoginErro) gateLoginErro.hidden = true;
+          if (!usuario) { erroGateLogin("Digite seu usuário (ou o número do seu celular)."); return; }
+          if (!senha) { erroGateLogin("Digite sua senha."); return; }
+          gateEntrarBtn.disabled = true;
+          gateEntrarBtn.textContent = "Entrando…";
+          apiCliente("/api-cliente/entrar", { login: usuario, senha: senha }).then(function (data) {
+            gateEntrarBtn.disabled = false;
+            gateEntrarBtn.textContent = "Entrar";
+            guardarSessao(data.telefone, data.sessao);
+            cadTel.value = data.telefone;
+            verifCad.mostrarPara(digits(data.telefone));
+            aoTelefoneValidado();
+          }).catch(function (err) {
+            gateEntrarBtn.disabled = false;
+            gateEntrarBtn.textContent = "Entrar";
+            if (err && err.status === 429) {
+              erroGateLogin("Muitas tentativas seguidas — aguarde uns minutos e tente de novo.");
+            } else if (err && err.status === 401) {
+              erroGateLogin("Usuário ou senha não conferem. Confira e tente de novo — ou toque em Recuperar senha.");
+            } else {
+              erroGateLogin("Não consegui entrar agora. Tente de novo em instantes.");
+            }
+          });
+        });
+        var gateSenhaInput = document.getElementById("gate-senha");
+        if (gateSenhaInput && gateEntrarBtn) gateSenhaInput.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); gateEntrarBtn.click(); }
+        });
+        var gateOlhoBtn = document.getElementById("gate-senha-olho");
+        if (gateOlhoBtn && gateSenhaInput) gateOlhoBtn.addEventListener("click", function () {
+          gateSenhaInput.type = gateSenhaInput.type === "password" ? "text" : "password";
+          gateSenhaInput.focus();
+        });
+        var gateCadastrarBtn = document.getElementById("gate-cadastrar");
+        if (gateCadastrarBtn) gateCadastrarBtn.addEventListener("click", function () {
+          mostrarTelaGate("card");
+          if (cadTel && cadTel.scrollIntoView) cadTel.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        var gateEsqueciBtn = document.getElementById("gate-esqueci");
+        if (gateEsqueciBtn) gateEsqueciBtn.addEventListener("click", function () {
+          mostrarTelaGate("card");
+          mostrarRecuperacao("conta-recuperar-opcoes");
+        });
+        var gateRecuperarBtn = document.getElementById("gate-recuperar");
+        if (gateRecuperarBtn) gateRecuperarBtn.addEventListener("click", function () {
+          mostrarTelaGate("card");
+          mostrarRecuperacao("conta-recuperar-opcoes");
+        });
+        var cadVoltarLoginBtn = document.getElementById("cad-voltar-login");
+        if (cadVoltarLoginBtn) cadVoltarLoginBtn.addEventListener("click", function () {
+          var acesso = document.getElementById("conta-acesso");
+          if (acesso) acesso.hidden = true;
+          mostrarTelaGate("login");
         });
 
         function aoTelefoneValidado() {
@@ -3951,6 +4067,7 @@
         if (opcoesVoltar) opcoesVoltar.addEventListener("click", function () {
           var acesso = document.getElementById("conta-acesso");
           if (acesso) acesso.hidden = true;
+          if (MODO_GATE) mostrarTelaGate("login");
         });
         var opcaoEmail = document.getElementById("opcao-email");
         if (opcaoEmail) opcaoEmail.addEventListener("click", function () {
@@ -4526,7 +4643,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v32";
+        var VERSAO_ATUAL = "sf-app-v33";
         var _verifVersaoEm = 0;
         /* Correção v32 (pente fino da madrugada de 2026-12-23): a
            versão antiga marcava a versão nova como "já aplicada"
