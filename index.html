@@ -1321,7 +1321,7 @@
       <div class="wrap footer-in">
         <span class="nome">Drogaria Super Fácil</span>
         <p>Rocha · São Gonçalo — preço popular, pertinho de você.</p>
-        <p>Versão 35</p>
+        <p>Versão 36</p>
       </div>
     </footer>
 
@@ -4668,7 +4668,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v35";
+        var VERSAO_ATUAL = "sf-app-v36";
         var _verifVersaoEm = 0;
         /* Correção v32 (pente fino da madrugada de 2026-12-23): a
            versão antiga marcava a versão nova como "já aplicada"
@@ -4730,8 +4730,30 @@
          Instalado, o site vira um aplicativo com ícone próprio: a
          cliente entra sempre pelo mesmo lugar, e a validação do
          telefone (que fica salva neste aparelho) vale uma vez só. */
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      /* v36 (2026-12-23): o site NÃO registra mais service worker.
+         Ficou provado no celular do Junior que o worker antigo
+         travava as buscas de produtos dentro do aplicativo
+         instalado ("Carregando produtos…" eterno), enquanto o
+         mesmo site, no mesmo aparelho e na mesma rede, carregava
+         em até 2 segundos no navegador sem worker. Aqui a página
+         remove qualquer worker que tenha ficado das versões
+         antigas e recarrega uma única vez, já livre dele. A
+         validação e o cadastro salvos não são tocados. */
+      if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          if (!regs || !regs.length) return;
+          Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+            if (window.caches) {
+              caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+            }
+            try {
+              if (!sessionStorage.getItem("sf_sem_sw")) {
+                sessionStorage.setItem("sf_sem_sw", "1");
+                window.location.reload();
+              }
+            } catch (e) {}
+          });
+        }).catch(function () {});
       }
       /* Botão Atualizar (pedido do Junior em 2026-12-22): quando o
          catálogo trava no "carregando" por causa de cópia antiga
