@@ -3,7 +3,7 @@
    emergência da página inicial se a rede cair. As consultas ao sistema
    da loja (catálogo, reservas e área do cliente) passam SEMPRE pela
    rede — nada de resposta guardada para elas. */
-var CACHE = "sf-app-v30";
+var CACHE = "sf-app-v31";
 var CORE = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
@@ -24,6 +24,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return; // API da loja e servidor do cliente: sempre rede
+  if (url.pathname === "/navegacao.json") return; // índice de categorias: sempre rede (atualiza sem trocar a versão do app)
   if (e.request.mode === "navigate") {
     // Página: rede primeiro (atualização sempre fresca); sem rede, usa a cópia.
     e.respondWith(

@@ -859,6 +859,15 @@
       .mais-item span { color: #9db09a; font-size: 1.15rem; }
       .mais-item[hidden] { display: none; }
       .cat-count { color: #6b7a6a; font-size: .85rem; font-weight: 600; }
+      /* ===== v31: Categorias em painel lateral (arvore categoria > grupo > laboratorio) ===== */
+      .cats-wrap { position: fixed; inset: 0; z-index: 130; }
+      .cats-wrap[hidden] { display: none; }
+      .cats-scrim { position: absolute; inset: 0; background: rgba(10,30,17,.55); }
+      .cats-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: min(86vw, 360px); background: #fff; overflow-y: auto; padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); box-shadow: 8px 0 30px rgba(0,0,0,.25); animation: catsIn .22s ease; }
+      @keyframes catsIn { from { transform: translateX(-28px); opacity: .4; } to { transform: none; opacity: 1; } }
+      .cats-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .cats-head h3 { margin: 0; font-size: 1.3rem; font-weight: 900; flex: 1; }
+      .cats-voltar { flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px; border: 1px solid #dfe7df; background: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; color: var(--green-dark); }
       .mais-item.mais-sair { color: #b3261e; font-weight: 600; }
       .sair-confirm { border-top: 1px solid #edf0ed; margin-top: 10px; padding-top: 12px; }
       .sair-confirm-btns { display: flex; gap: 10px; margin-top: 10px; }
@@ -964,7 +973,7 @@
             <input type="file" id="photo-input" accept="image/*" capture="environment" hidden />
             <p class="photo-status" id="photo-status" aria-live="polite" hidden></p>
 
-            <div class="chips" id="category-chips" role="group" aria-label="Categorias"></div>
+            <div class="chips" id="category-chips" role="group" aria-label="Categorias" hidden style="display:none"></div>
             <div class="chips" role="group" aria-label="Atalhos">
               <button class="chip chip-promo" id="chip-promo" type="button" aria-pressed="false">Promoções</button>
               <button class="chip" id="chip-disponivel" type="button" aria-pressed="false">Disponíveis</button>
@@ -1282,14 +1291,16 @@
     </footer>
 
     <!-- Modal: menu Mais (v26, inspirado no app de pedidos) -->
-    <div class="modal-backdrop" id="cats-backdrop" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cats-titulo">
-        <div class="modal-head">
+    <div class="cats-wrap" id="cats-backdrop" hidden>
+      <div class="cats-scrim" data-close="cats-backdrop"></div>
+      <aside class="cats-drawer" role="dialog" aria-modal="true" aria-labelledby="cats-titulo">
+        <div class="cats-head">
+          <button type="button" class="cats-voltar" id="cats-voltar" hidden aria-label="Voltar">‹</button>
           <h3 id="cats-titulo">Categorias</h3>
           <button class="modal-close" type="button" data-close="cats-backdrop" aria-label="Fechar">✕</button>
         </div>
         <div class="mais-list" id="cats-list"></div>
-      </div>
+      </aside>
     </div>
 
     <div class="modal-backdrop" id="mais-backdrop" hidden>
@@ -1654,7 +1665,7 @@
           if (!el.avisoTarja) return;
           var nome = (state.catNomes && state.catNomes[state.categoria]) || "";
           var norm = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-          el.avisoTarja.hidden = norm !== "medicamentos";
+          el.avisoTarja.hidden = !(norm === "medicamentos" || (state.folha && state.folha.medicamentos));
         }
         function selectCategoria(valor) {
           state.categoria = valor;
@@ -1774,6 +1785,10 @@
           return params;
         }
         function atualizarStatus(mostrados) {
+          if (state.folha) {
+            el.status.textContent = state.folha.titulo + " — mostrando " + mostrados + " de " + state.total + " produtos.";
+            return;
+          }
           if (state.ordem === "desconto") {
             el.status.textContent = state.total > 0
               ? "Mostrando " + mostrados + " de " + state.total + " produtos com desconto · ordenados do maior para o menor desconto."
@@ -1787,7 +1802,45 @@
           }
         }
 
+        var FOLHA_PAGE = 24;
+        function loadFolha(reset) {
+          var f = state.folha;
+          if (!f || state.carregando) return;
+          if (reset) {
+            state.pagina = 0;
+            state.itens = [];
+            state.todos = [];
+            el.grid.textContent = "";
+          }
+          state.carregando = true;
+          el.status.textContent = "Carregando produtos…";
+          el.loadMoreRow.hidden = true;
+          var ini = state.pagina * FOLHA_PAGE;
+          var lote = f.ids.slice(ini, ini + FOLHA_PAGE);
+          Promise.all(lote.map(function (id) {
+            return api("/produtos/" + encodeURIComponent(id)).then(function (p) { return p; }, function () { return null; });
+          })).then(function (produtos) {
+            state.carregando = false;
+            var ok = produtos.filter(function (p) { return !!p; });
+            state.pagina += 1;
+            state.total = f.ids.length;
+            state.paginas = Math.ceil(f.ids.length / FOLHA_PAGE);
+            state.itens = state.itens.concat(ok);
+            renderGrid();
+            atualizarStatus(state.itens.length);
+            el.loadMoreRow.hidden = !(state.pagina < state.paginas);
+          }).catch(function () {
+            state.carregando = false;
+            if (state.itens.length === 0) setCatalogDown();
+            else el.status.textContent = "Não foi possível carregar mais produtos agora. Tente de novo em instantes.";
+          });
+        }
+
         function loadProducts(reset) {
+          if (state.folha) {
+            if (!reset) { loadFolha(false); return; }
+            state.folha = null;
+          }
           if (!state.lojaId || state.carregando) return;
           if (state.ordem === "desconto") { loadDesconto(reset); return; }
           if (reset) {
@@ -2779,49 +2832,86 @@
           clicarCategoria("Medicamentos");
           irAoCatalogo();
         });
-        function abrirCategorias() {
-          var bd = document.getElementById("cats-backdrop");
+        var NAV = null;
+        var catsPilha = [];
+        function fmtQtd(n) { return Number(n).toLocaleString("pt-BR") + " produtos"; }
+        function fecharCats() { closeModal(document.getElementById("cats-backdrop")); }
+        function renderCatsNivel() {
           var lista = document.getElementById("cats-list");
-          function montar(itens) {
-            lista.innerHTML = "";
-            (itens || []).forEach(function (c) {
-              var b = document.createElement("button");
-              b.type = "button";
-              b.className = "mais-item";
-              var rotulo = document.createElement("span");
-              rotulo.textContent = c.nome;
-              b.appendChild(rotulo);
-              if (c.produtos != null) {
-                var q = document.createElement("span");
-                q.className = "cat-count";
-                q.textContent = Number(c.produtos).toLocaleString("pt-BR") + " produtos";
-                b.appendChild(q);
-              } else {
-                var s = document.createElement("span");
-                s.textContent = "›";
-                b.appendChild(s);
-              }
-              b.addEventListener("click", function () {
-                closeModal(bd);
-                clicarCategoria(c.nome);
-                irAoCatalogo();
-              });
-              lista.appendChild(b);
-            });
+          var titulo = document.getElementById("cats-titulo");
+          var voltar = document.getElementById("cats-voltar");
+          lista.innerHTML = "";
+          function linha(texto, detalhe, fn) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "mais-item";
+            var r = document.createElement("span");
+            r.textContent = texto;
+            b.appendChild(r);
+            var d = document.createElement("span");
+            if (detalhe) { d.className = "cat-count"; d.textContent = detalhe; }
+            else { d.textContent = "›"; }
+            b.appendChild(d);
+            b.addEventListener("click", fn);
+            lista.appendChild(b);
           }
-          lista.innerHTML = '<p class="hint" style="padding:6px 2px;">Carregando categorias…</p>';
-          api("/categorias").then(function (data) {
-            montar(data.itens || []);
-          }).catch(function () {
-            var nomes = [];
-            document.querySelectorAll("#category-chips .chip").forEach(function (ch) {
-              var t = ch.textContent.trim();
-              if (t && t !== "Tudo" && t !== "Todas") nomes.push({ nome: t });
+          if (!catsPilha.length) {
+            titulo.textContent = "Categorias";
+            voltar.hidden = true;
+            if (!NAV) { lista.innerHTML = '<p class="hint" style="padding:6px 2px;">Carregando categorias…</p>'; return; }
+            if (!NAV.categorias || !NAV.categorias.length) {
+              document.querySelectorAll("#category-chips .chip").forEach(function (ch) {
+                var t = ch.textContent.trim();
+                if (t && t !== "Todas") linha(t, null, function () { fecharCats(); clicarCategoria(t); irAoCatalogo(); });
+              });
+              return;
+            }
+            NAV.categorias.forEach(function (c) {
+              linha(c.nome, fmtQtd(c.total), function () { catsPilha.push({ cat: c }); renderCatsNivel(); });
             });
-            montar(nomes);
-          });
-          openModal(bd);
+            return;
+          }
+          voltar.hidden = false;
+          var topo = catsPilha[catsPilha.length - 1];
+          if (topo.grupo) {
+            titulo.textContent = topo.grupo.nome;
+            (function (cat, grupo) {
+              linha("Tudo em " + grupo.nome, fmtQtd(grupo.total), function () { abrirFolha(cat, grupo, null); });
+              (grupo.labs || []).forEach(function (l) {
+                linha(l.nome, fmtQtd(l.total), function () { abrirFolha(cat, grupo, l); });
+              });
+            })(topo.cat, topo.grupo);
+          } else {
+            titulo.textContent = topo.cat.nome;
+            (function (cat) {
+              linha("Tudo em " + cat.nome, fmtQtd(cat.total), function () { fecharCats(); selectCategoria(cat.slug); irAoCatalogo(); });
+              (cat.grupos || []).forEach(function (g) {
+                linha(g.nome, fmtQtd(g.total), function () {
+                  if (cat.slug === "medicamentos" && g.labs) { catsPilha.push({ cat: cat, grupo: g }); renderCatsNivel(); }
+                  else abrirFolha(cat, g, null);
+                });
+              });
+            })(topo.cat);
+          }
         }
+        function abrirFolha(cat, grupo, lab) {
+          fecharCats();
+          state.folha = { titulo: cat.nome + " › " + grupo.nome + (lab ? " › " + lab.nome : ""), ids: (lab ? lab.ids : grupo.ids).slice(), medicamentos: cat.slug === "medicamentos" };
+          state.categoria = "";
+          refreshChipStates();
+          loadFolha(true);
+          irAoCatalogo();
+        }
+        function abrirCategorias() {
+          catsPilha = [];
+          renderCatsNivel();
+          openModal(document.getElementById("cats-backdrop"));
+          if (!NAV) {
+            fetch("navegacao.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { NAV = d; renderCatsNivel(); }).catch(function () { NAV = { categorias: [] }; renderCatsNivel(); });
+          }
+        }
+        document.getElementById("cats-voltar").addEventListener("click", function () { catsPilha.pop(); renderCatsNivel(); });
+
         function abrirMais() {
           var salva = null;
           try { salva = sessaoSalvaLer(); } catch (e) {}
@@ -4435,7 +4525,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v30";
+        var VERSAO_ATUAL = "sf-app-v31";
         var _verifVersaoEm = 0;
         function verificarVersaoNova() {
           var agora = Date.now();
