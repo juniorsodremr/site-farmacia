@@ -1321,7 +1321,7 @@
       <div class="wrap footer-in">
         <span class="nome">Drogaria Super Fácil</span>
         <p>Rocha · São Gonçalo — preço popular, pertinho de você.</p>
-        <p>Versão 33</p>
+        <p>Versão 34</p>
       </div>
     </footer>
 
@@ -3001,6 +3001,7 @@
           try { salva = sessaoSalvaLer(); } catch (e) {}
           if (salva && salva.telefone) limparSessao(salva.telefone);
           try { localStorage.removeItem("sf_cadastro_local"); } catch (e) {}
+          try { sessionStorage.removeItem("sf_visitante"); } catch (e) {}
           location.reload();
         });
 
@@ -3815,9 +3816,23 @@
         }
         var gateOlharBtn = document.getElementById("gate-olhar");
         if (gateOlharBtn) gateOlharBtn.addEventListener("click", function () {
+          marcarVisitante();
           liberarGate();
           closeModal(el.clienteBackdrop);
         });
+        /* Visitante (v34, pedido do Junior em 2026-12-23: a Atualizacao
+           "travava tudo" porque o portao voltava a cada recarga): quem
+           tocou em "So olhar os produtos" fica marcado NESTA sessao do
+           aplicativo (sessionStorage) — Atualizar e recarregar NAO
+           mostram o portao de novo. Fechou o aplicativo de verdade, o
+           portao volta no proximo aberto. Quem tem sessao salva nem
+           passa por aqui. */
+        function marcarVisitante() {
+          try { sessionStorage.setItem("sf_visitante", "1"); } catch (e) {}
+        }
+        function visitanteJaEscolheu() {
+          try { return sessionStorage.getItem("sf_visitante") === "1"; } catch (e) { return false; }
+        }
 
         /* Tela de entrada nova (v33, desenho do Junior em 2026-12-23,
            espelhando a tela do app da distribuidora): antes de entrar
@@ -4243,7 +4258,11 @@
           /* Sem validação salva neste aparelho: o site abre na tela de
              entrada — a Área do cliente antes do site (desenho do
              Junior, 2026-12-22). Enquanto isso, o catálogo já carrega
-             por trás: quando a pessoa entra, os produtos estão lá. */
+             por trás: quando a pessoa entra, os produtos estão lá.
+             Exceção (v34): visitante que já tocou em "Só olhar" nesta
+             sessão do aplicativo não vê o portão de novo ao recarregar
+             ou ao tocar em Atualizar. */
+          if (visitanteJaEscolheu()) return;
           ativarGate();
         })();
 
@@ -4643,7 +4662,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v33";
+        var VERSAO_ATUAL = "sf-app-v34";
         var _verifVersaoEm = 0;
         /* Correção v32 (pente fino da madrugada de 2026-12-23): a
            versão antiga marcava a versão nova como "já aplicada"
