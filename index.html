@@ -841,6 +841,7 @@
       }
 
       /* ===== v26: visual inspirado no app de pedidos (barra inferior, menu Mais, destaques) ===== */
+      .modal-backdrop { z-index: 120; } /* v28: janelas sempre acima da barra inferior */
       body { padding-bottom: 96px; }
       #tabbar { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60; display: flex; background: #fff; border: 1px solid #e3e8e3; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; gap: 2px; }
       .tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; border-radius: 999px; padding: 7px 2px 6px; font: inherit; font-size: .68rem; font-weight: 600; color: #44543f; cursor: pointer; position: relative; }
@@ -856,6 +857,7 @@
       .mais-list { display: flex; flex-direction: column; }
       .mais-item { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid #edf0ed; padding: 15px 4px; font: inherit; font-size: .98rem; color: #1d2b1a; cursor: pointer; text-decoration: none; text-align: left; }
       .mais-item span { color: #9db09a; font-size: 1.15rem; }
+      .mais-item[hidden] { display: none; }
       .mais-item.mais-sair { color: #b3261e; font-weight: 600; }
       .sair-confirm { border-top: 1px solid #edf0ed; margin-top: 10px; padding-top: 12px; }
       .sair-confirm-btns { display: flex; gap: 10px; margin-top: 10px; }
@@ -4382,7 +4384,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v27";
+        var VERSAO_ATUAL = "sf-app-v28";
         var _verifVersaoEm = 0;
         function verificarVersaoNova() {
           var agora = Date.now();
