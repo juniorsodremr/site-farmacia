@@ -656,6 +656,7 @@
       }
       .mc-inside[hidden] { display: none; }
       .cliente-modal { max-width: 680px; }
+      #cliente-backdrop.modo-gate #cliente-fechar-x { display: none; }
       .cliente-modal-sub { margin: 0 0 18px; color: var(--ink-soft); font-size: 0.98rem; }
       .cliente-modal .cliente-card { border: none; padding: 0; }
       .mc-inside h3 { margin: 0 0 6px; font-size: 1.25rem; font-weight: 900; }
@@ -966,9 +967,13 @@
       <div class="modal cliente-modal" role="dialog" aria-modal="true" aria-labelledby="cliente-title">
         <div class="modal-head">
           <h3 id="cliente-title">Área do cliente</h3>
-          <button class="modal-close" type="button" data-close="cliente-backdrop" aria-label="Fechar">✕</button>
+          <button class="modal-close" id="cliente-fechar-x" type="button" data-close="cliente-backdrop" aria-label="Fechar">✕</button>
         </div>
-        <p class="cliente-modal-sub">Tudo em um lugar só, com um único telefone e um único código: ele é a sua chave na loja. Como cadastro e histórico de compras são dados sensíveis, nada aparece aqui só com o número digitado: a loja envia um código de segurança de 6 dígitos por SMS para o seu telefone e seus dados só são mostrados depois que você confirma esse código. Assim que você se cadastrar e validar o telefone, abre aqui dentro o grupo Minhas compras, com suas compras recentes agrupadas por data e os produtos que você mais compra — sem precisar digitar o telefone de novo.</p>
+        <p class="cliente-modal-sub">Para entrar, digite seu número de celular: se você já tem conta, é só colocar sua senha e seus dados já abrem. Se é a primeira vez, a loja envia um código por SMS pra confirmar que o número é seu, você se cadastra na hora e já cria seu login e sua senha — das próximas vezes, nada de código: é só a senha. Seu cadastro e suas compras ficam aqui dentro, protegidos.</p>
+        <div id="gate-box" hidden>
+          <p style="margin:0 0 10px"><strong>Bem-vindo(a) à Drogaria Super Fácil!</strong> Identifique-se aqui embaixo pra entrar já com seus dados — ou, se preferir, olhe os produtos primeiro e se identifique na hora do pedido:</p>
+          <button class="btn btn-outline" type="button" id="gate-olhar" style="width:100%;margin-bottom:16px">Só olhar os produtos por enquanto</button>
+        </div>
         <div class="cliente-card">
           <div id="conta-acesso">
             <div id="conta-recuperar-opcoes" hidden>
@@ -2640,7 +2645,7 @@
         });
         document.addEventListener("keydown", function (ev) {
           if (ev.key === "Escape") {
-            closeModal(el.detailBackdrop); closeModal(el.cartBackdrop); closeModal(el.lookupBackdrop); closeModal(el.clienteBackdrop);
+            closeModal(el.detailBackdrop); closeModal(el.cartBackdrop); closeModal(el.lookupBackdrop); if (!MODO_GATE) closeModal(el.clienteBackdrop);
           }
         });
         document.getElementById("btn-cliente").addEventListener("click", function () {
@@ -3427,6 +3432,39 @@
           if (box) box.hidden = false;
           if (carregar) consultarMinhasCompras();
         }
+        /* ---------- Tela de entrada (a Área do cliente ANTES do site) ----------
+           Desenho do Junior (2026-12-22): quem abre o site cai primeiro
+           na identificação — a Área do cliente vem antes do início do
+           site. Do meu jeito (ele disse "faz primeiro do seu jeito"):
+           quem já tem a validação salva neste aparelho entra direto,
+           sem tela nenhuma; quem tem conta entra com número + senha;
+           quem é novo valida o código uma vez, se cadastra e cria a
+           conta; e quem só quer olhar toca em "Só olhar os produtos" e
+           navega livre, identificando-se na hora do pedido — a regra
+           dele de não perder nenhum cliente. Enquanto a tela de entrada
+           está de pé, o X some e o Esc não fecha: ela só se desarma
+           quando a pessoa entra ou escolhe só olhar. */
+        var MODO_GATE = false;
+        function ativarGate() {
+          MODO_GATE = true;
+          el.clienteBackdrop.classList.add("modo-gate");
+          var gb = document.getElementById("gate-box");
+          if (gb) gb.hidden = false;
+          openModal(el.clienteBackdrop);
+        }
+        function liberarGate() {
+          if (!MODO_GATE) return;
+          MODO_GATE = false;
+          el.clienteBackdrop.classList.remove("modo-gate");
+          var gb = document.getElementById("gate-box");
+          if (gb) gb.hidden = true;
+        }
+        var gateOlharBtn = document.getElementById("gate-olhar");
+        if (gateOlharBtn) gateOlharBtn.addEventListener("click", function () {
+          liberarGate();
+          closeModal(el.clienteBackdrop);
+        });
+
         function aoTelefoneValidado() {
           consultarCadastro();
           revelarCompras(true);
@@ -3490,6 +3528,9 @@
           bloco.hidden = !mostrar;
           var btn = cadForm.querySelector("button[type=submit]");
           if (btn && !btn.disabled) btn.textContent = mostrar ? "Salvar e criar minha conta" : "Salvar";
+          /* Tela de entrada: quem entrou e JÁ tem conta está dentro —
+             a tela se desarma (o X volta) e ela fica vendo os dados. */
+          if (MODO_GATE && contaEstado.temConta) liberarGate();
         }
         function consultarMinhaConta() {
           var tel = digits(cadTel.value);
@@ -3758,13 +3799,20 @@
            salvo e entra direto, sem pedir código de novo. */
         (function restaurarSessaoSalva() {
           var salva = sessaoSalvaLer();
-          if (!salva) return;
-          if (!cadTel.value) cadTel.value = salva.telefone;
-          var tel = digits(cadTel.value);
-          if (tel.length >= 10 && sessaoPara(tel)) {
-            verifCad.mostrarPara(tel);
-            aoTelefoneValidado();
+          if (salva) {
+            if (!cadTel.value) cadTel.value = salva.telefone;
+            var tel = digits(cadTel.value);
+            if (tel.length >= 10 && sessaoPara(tel)) {
+              verifCad.mostrarPara(tel);
+              aoTelefoneValidado();
+              return;
+            }
           }
+          /* Sem validação salva neste aparelho: o site abre na tela de
+             entrada — a Área do cliente antes do site (desenho do
+             Junior, 2026-12-22). Enquanto isso, o catálogo já carrega
+             por trás: quando a pessoa entra, os produtos estão lá. */
+          ativarGate();
         })();
 
         cadForm.addEventListener("submit", function (ev) {
@@ -3889,7 +3937,7 @@
                salvo" antes de o formulário sair e ir para o Sobre —
                foi exatamente essa leitura que o Junior pediu. O Sobre
                mostra os dados COMO VIERAM DO SERVIDOR (a confirmação). */
-            setTimeout(function () { mostrarEnvelope(cadConfirmado); }, 2500);
+            setTimeout(function () { mostrarEnvelope(cadConfirmado); liberarGate(); }, 2500);
             revelarCompras(false);
             setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro." + (criarContaAgora ? " E sua conta foi criada: das próximas vezes, entre só com o login " + novoLogin + " e sua senha — sem código." : ""), false);
             atualizarBlocoConta();
@@ -4163,7 +4211,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v24";
+        var VERSAO_ATUAL = "sf-app-v25";
         var _verifVersaoEm = 0;
         function verificarVersaoNova() {
           var agora = Date.now();
