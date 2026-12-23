@@ -970,6 +970,64 @@
         </div>
         <p class="cliente-modal-sub">Tudo em um lugar só, com um único telefone e um único código: ele é a sua chave na loja. Como cadastro e histórico de compras são dados sensíveis, nada aparece aqui só com o número digitado: a loja envia um código de segurança de 6 dígitos por SMS para o seu telefone e seus dados só são mostrados depois que você confirma esse código. Assim que você se cadastrar e validar o telefone, abre aqui dentro o grupo Minhas compras, com suas compras recentes agrupadas por data e os produtos que você mais compra — sem precisar digitar o telefone de novo.</p>
         <div class="cliente-card">
+          <div id="conta-acesso">
+            <div id="conta-recuperar-opcoes" hidden>
+              <h3>Esqueceu a senha?</h3>
+              <p class="card-sub">Escolha como quer provar que a conta é sua pra criar uma senha nova:</p>
+              <button class="btn btn-green" type="button" id="opcao-email" style="width:100%">Receber pelo e-mail</button>
+              <button class="btn btn-outline" type="button" id="opcao-sms" style="width:100%;margin-top:8px">Receber código por SMS no meu celular</button>
+              <button class="link-btn" type="button" id="opcoes-voltar">Voltar</button>
+            </div>
+            <div id="conta-recuperar-sms" hidden>
+              <h3>Recuperar pelo celular</h3>
+              <p class="card-sub">Vamos enviar um código de segurança por SMS pro número que você digitou. Com ele confirmado, você cria a senha nova e já entra.</p>
+              <button class="btn btn-green" type="button" id="rec-sms-btn-codigo" style="width:100%">Enviar código por SMS</button>
+              <div id="rec-sms-codigo-box" hidden>
+                <div class="field">
+                  <label for="rec-sms-codigo">Código de 6 dígitos que chegou por SMS</label>
+                  <input id="rec-sms-codigo" class="codigo-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" maxlength="6" />
+                </div>
+                <div class="field">
+                  <label for="rec-sms-senha">Senha nova (mínimo 6 caracteres)</label>
+                  <input id="rec-sms-senha" type="password" autocomplete="new-password" placeholder="Senha nova" />
+                </div>
+                <div class="field">
+                  <label for="rec-sms-senha2">Repita a senha nova</label>
+                  <input id="rec-sms-senha2" type="password" autocomplete="new-password" placeholder="Senha nova de novo" />
+                </div>
+                <div class="form-error" id="rec-sms-error" hidden></div>
+                <button class="btn btn-green" type="button" id="rec-sms-btn-trocar" style="width:100%">Criar a senha nova e entrar</button>
+              </div>
+              <div class="consult-status" id="rec-sms-status" role="status" aria-live="polite" hidden></div>
+              <button class="link-btn" type="button" id="rec-sms-voltar">Voltar</button>
+            </div>
+            <div id="conta-recuperar" hidden>
+              <h3>Recuperar a senha</h3>
+              <p class="card-sub">Informe o e-mail do seu cadastro: a loja envia pra ele o endereço pra você criar uma senha nova.</p>
+              <div class="field">
+                <label for="rec-email">Seu e-mail cadastrado</label>
+                <input id="rec-email" type="email" autocomplete="email" placeholder="voce@exemplo.com" />
+              </div>
+              <button class="btn btn-green" type="button" id="rec-btn" style="width:100%">Enviar a recuperação</button>
+              <div class="consult-status" id="rec-status" role="status" aria-live="polite" hidden></div>
+              <button class="link-btn" type="button" id="rec-voltar">Voltar</button>
+            </div>
+            <div id="conta-redefinir" hidden>
+              <h3>Criar uma senha nova</h3>
+              <p class="card-sub">Você abriu o endereço de recuperação que a loja enviou pro seu e-mail. Crie a senha nova aqui:</p>
+              <div class="field">
+                <label for="nova-senha">Senha nova (mínimo 6 caracteres)</label>
+                <input id="nova-senha" type="password" autocomplete="new-password" placeholder="Senha nova" />
+              </div>
+              <div class="field">
+                <label for="nova-senha2">Repita a senha nova</label>
+                <input id="nova-senha2" type="password" autocomplete="new-password" placeholder="Senha nova de novo" />
+              </div>
+              <div class="form-error" id="redef-error" hidden></div>
+              <button class="btn btn-green" type="button" id="redef-btn" style="width:100%">Salvar a senha nova</button>
+              <div class="consult-status" id="redef-status" role="status" aria-live="polite" hidden></div>
+            </div>
+          </div>
           <h3>Cadastro — comece pelo telefone</h3>
           <p class="card-sub">Digite seu telefone uma vez só. Para proteger seus dados, o site não mostra nada só com o número: você recebe um código de segurança por SMS nesse telefone, confirma o código aqui, e só então o site consulta a loja, te diz se esse número já tem cadastro e abre o grupo Minhas compras, logo abaixo. Quem ainda não tem cadastro preenche o formulário aqui e toca em Salvar — os dados vão direto pra loja.</p>
               <form class="reserva-form" id="cad-form" style="margin-top:0" novalidate>
@@ -1007,6 +1065,23 @@
                     </div>
                   </div>
                   <div class="consult-status" id="cad-verif-status" role="status" aria-live="polite" hidden></div>
+                </div>
+                <div id="cad-senha-box" hidden>
+                  <div class="verif">
+                    <div class="verif-head">
+                      <div>
+                        <strong>Você já é cadastrado neste número</strong>
+                        <p>Informe sua senha pra entrar — seus dados e suas compras aparecem na hora, sem código.</p>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="cad-senha-entrar">Sua senha</label>
+                      <input id="cad-senha-entrar" type="password" autocomplete="current-password" placeholder="Sua senha" />
+                    </div>
+                    <div class="form-error" id="cad-senha-error" hidden></div>
+                    <button class="btn btn-green" type="button" id="cad-btn-entrar" style="width:100%">Entrar</button>
+                    <button class="link-btn" type="button" id="cad-esqueci">Esqueci minha senha</button>
+                  </div>
                 </div>
                 <div class="consult-status" id="cad-status" role="status" aria-live="polite" hidden></div>
                 <div class="envelope-card" id="cad-envelope" hidden>
@@ -1061,6 +1136,29 @@
                 <div class="field">
                   <label for="cad-referencia">Ponto de referência *</label>
                   <input id="cad-referencia" type="text" placeholder="Perto de onde? (ex.: em frente à padaria)" />
+                </div>
+                <div id="cad-conta" hidden>
+                  <h3 style="margin-top:18px">Seu login e sua senha</h3>
+                  <p class="card-sub">É o último passo — e é ele que acaba com o código toda hora: das próximas vezes, você entra só com esse login e essa senha, e seus dados já aparecem. O e-mail é obrigatório porque é por ele que você recupera a senha se esquecer.</p>
+                  <div class="field">
+                    <label for="cad-email">E-mail *</label>
+                    <input id="cad-email" type="email" autocomplete="email" placeholder="voce@exemplo.com" />
+                  </div>
+                  <div class="field">
+                    <label for="cad-login">Nome de login *</label>
+                    <input id="cad-login" type="text" autocomplete="username" placeholder="Ex.: maria.silva" />
+                    <span class="hint">Letras minúsculas, números, ponto ou _ — de 3 a 30 caracteres. É ele (ou seu celular) que você digita pra entrar.</span>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="cad-senha">Senha *</label>
+                      <input id="cad-senha" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+                    </div>
+                    <div class="field">
+                      <label for="cad-senha2">Repita a senha *</label>
+                      <input id="cad-senha2" type="password" autocomplete="new-password" placeholder="A mesma senha" />
+                    </div>
+                  </div>
                 </div>
                 <div class="form-error" id="cad-error" hidden></div>
                 <button class="btn btn-green" type="submit" style="width:100%">Salvar</button>
@@ -3333,6 +3431,15 @@
           consultarCadastro();
           revelarCompras(true);
           preencherFormularioComCadastroSalvo();
+          /* Entrou (pelo código ou pelo login e senha): o bloco de
+             acesso sai da frente e o site confere se a pessoa já tem
+             login criado — se não tiver, o bloco de criar a conta
+             aparece no fim do cadastro. */
+          var acesso = document.getElementById("conta-acesso");
+          if (acesso) acesso.hidden = true;
+          var sb = document.getElementById("cad-senha-box");
+          if (sb) sb.hidden = true;
+          consultarMinhaConta();
         }
         /* Se já existe um cadastro salvo pra este telefone (salvo aqui
            na área ou vindo de uma reserva), traz os dados pro
@@ -3363,17 +3470,286 @@
 
         var verifCad = criarVerificacao("cad", aoTelefoneValidado);
 
+        /* ---------- conta com login e senha (v23, decisão do Junior
+           em 2026-12-22) ----------
+           O código SMS prova o telefone UMA vez (primeira entrada).
+           No fim do cadastro, a pessoa cria login e senha; das próximas
+           vezes entra SÓ com login e senha e os dados já abrem — sem
+           código e sem custo de SMS. Esqueceu a senha: recupera pelo
+           e-mail obrigatório do cadastro. */
+        var contaEstado = { temConta: false, login: "", email: "" };
+        function blocoContaVisivel() {
+          var b = document.getElementById("cad-conta");
+          return !!(b && !b.hidden);
+        }
+        function atualizarBlocoConta() {
+          var bloco = document.getElementById("cad-conta");
+          if (!bloco) return;
+          var tel = digits(cadTel.value);
+          var mostrar = !!sessaoPara(tel) && !contaEstado.temConta;
+          bloco.hidden = !mostrar;
+          var btn = cadForm.querySelector("button[type=submit]");
+          if (btn && !btn.disabled) btn.textContent = mostrar ? "Salvar e criar minha conta" : "Salvar";
+        }
+        function consultarMinhaConta() {
+          var tel = digits(cadTel.value);
+          var token = sessaoPara(tel);
+          if (!token) return;
+          apiCliente("/api-cliente/minha-conta", { telefone: tel }, token).then(function (data) {
+            contaEstado.temConta = !!(data && data.temConta);
+            contaEstado.login = (data && data.login) || "";
+            contaEstado.email = (data && data.email) || "";
+            var em = document.getElementById("cad-email");
+            if (em && contaEstado.email && !em.value) em.value = contaEstado.email;
+            atualizarBlocoConta();
+          }).catch(function () {});
+        }
+
+        /* Entrar com a senha — o número digitado já foi reconhecido
+           como cadastrado (bloco cad-senha-box). Sem código. */
+        var cadBtnEntrar = document.getElementById("cad-btn-entrar");
+        var cadSenhaErro = document.getElementById("cad-senha-error");
+        function erroSenhaBox(msg) {
+          if (!cadSenhaErro) return;
+          cadSenhaErro.textContent = msg;
+          cadSenhaErro.hidden = false;
+        }
+        if (cadBtnEntrar) cadBtnEntrar.addEventListener("click", function () {
+          var tel = digits(cadTel.value);
+          var senha = document.getElementById("cad-senha-entrar").value;
+          if (cadSenhaErro) cadSenhaErro.hidden = true;
+          if (!senha) { erroSenhaBox("Informe sua senha."); return; }
+          cadBtnEntrar.disabled = true;
+          cadBtnEntrar.textContent = "Entrando…";
+          apiCliente("/api-cliente/entrar", { login: tel, senha: senha }).then(function (data) {
+            cadBtnEntrar.disabled = false;
+            cadBtnEntrar.textContent = "Entrar";
+            guardarSessao(data.telefone, data.sessao);
+            cadTel.value = data.telefone;
+            verifCad.mostrarPara(digits(data.telefone));
+            aoTelefoneValidado();
+          }).catch(function (err) {
+            cadBtnEntrar.disabled = false;
+            cadBtnEntrar.textContent = "Entrar";
+            if (err && err.status === 429) {
+              erroSenhaBox("Muitas tentativas seguidas — aguarde uns minutos e tente de novo.");
+            } else {
+              erroSenhaBox("A senha não confere. Confira e tente de novo — ou toque em 'Esqueci minha senha'.");
+            }
+          });
+        });
+        var cadSenhaEntrar = document.getElementById("cad-senha-entrar");
+        if (cadSenhaEntrar && cadBtnEntrar) cadSenhaEntrar.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { ev.preventDefault(); cadBtnEntrar.click(); }
+        });
+
+        /* Ao digitar o telefone: se o número já tem conta, aparece o
+           campo de senha ("você já é cadastrado"); se não tem, aparece
+           a etapa do código (primeira vez). Desenho do Junior. */
+        var telefoneContaCache = {};
+        var telefoneContaConsultando = "";
+        function mostrarCaminhoTelefone(tel, temConta) {
+          var senhaBox = document.getElementById("cad-senha-box");
+          if (temConta) {
+            verifCad.ocultar();
+            if (senhaBox) senhaBox.hidden = false;
+          } else {
+            if (senhaBox) senhaBox.hidden = true;
+            verifCad.mostrarPara(tel);
+          }
+        }
+        function caminhoDoTelefone(tel) {
+          if (Object.prototype.hasOwnProperty.call(telefoneContaCache, tel)) {
+            mostrarCaminhoTelefone(tel, telefoneContaCache[tel]);
+            return;
+          }
+          if (telefoneContaConsultando === tel) return;
+          telefoneContaConsultando = tel;
+          apiCliente("/api-cliente/telefone-conta", { telefone: tel }).then(function (data) {
+            telefoneContaConsultando = "";
+            telefoneContaCache[tel] = !!(data && data.temConta);
+            if (digits(cadTel.value) === tel) mostrarCaminhoTelefone(tel, telefoneContaCache[tel]);
+          }).catch(function () {
+            telefoneContaConsultando = "";
+            if (digits(cadTel.value) === tel) mostrarCaminhoTelefone(tel, false);
+          });
+        }
+
+        /* Esqueci minha senha — DOIS caminhos (Junior, 2026-12-22):
+           pelo e-mail do cadastro ou por código SMS no celular. */
+        function mostrarRecuperacao(qual) {
+          var acesso = document.getElementById("conta-acesso");
+          if (acesso) acesso.hidden = false;
+          ["conta-recuperar-opcoes", "conta-recuperar", "conta-recuperar-sms", "conta-redefinir"].forEach(function (id) {
+            var n = document.getElementById(id);
+            if (n) n.hidden = id !== qual;
+          });
+          var alvo = document.getElementById(qual);
+          if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        var cadEsqueci = document.getElementById("cad-esqueci");
+        if (cadEsqueci) cadEsqueci.addEventListener("click", function () {
+          mostrarRecuperacao("conta-recuperar-opcoes");
+        });
+        var opcoesVoltar = document.getElementById("opcoes-voltar");
+        if (opcoesVoltar) opcoesVoltar.addEventListener("click", function () {
+          var acesso = document.getElementById("conta-acesso");
+          if (acesso) acesso.hidden = true;
+        });
+        var opcaoEmail = document.getElementById("opcao-email");
+        if (opcaoEmail) opcaoEmail.addEventListener("click", function () {
+          mostrarRecuperacao("conta-recuperar");
+        });
+        var opcaoSms = document.getElementById("opcao-sms");
+        if (opcaoSms) opcaoSms.addEventListener("click", function () {
+          mostrarRecuperacao("conta-recuperar-sms");
+        });
+        var recSmsVoltar = document.getElementById("rec-sms-voltar");
+        if (recSmsVoltar) recSmsVoltar.addEventListener("click", function () {
+          mostrarRecuperacao("conta-recuperar-opcoes");
+        });
+
+        /* Recuperação por SMS: código → sessão → senha nova → entrou. */
+        var recSmsBtnCodigo = document.getElementById("rec-sms-btn-codigo");
+        var recSmsStatus = document.getElementById("rec-sms-status");
+        function mostraRecSmsStatus(msg, warn) {
+          if (!recSmsStatus) return;
+          recSmsStatus.textContent = msg;
+          recSmsStatus.classList.toggle("warn", !!warn);
+          recSmsStatus.hidden = false;
+        }
+        if (recSmsBtnCodigo) recSmsBtnCodigo.addEventListener("click", function () {
+          var tel = digits(cadTel.value);
+          if (tel.length < 10) { mostraRecSmsStatus("Digite seu número no campo do telefone, ali no cadastro, e volte aqui.", true); return; }
+          recSmsBtnCodigo.disabled = true;
+          recSmsBtnCodigo.textContent = "Enviando…";
+          apiCliente("/api-cliente/codigo", { telefone: tel }).then(function () {
+            recSmsBtnCodigo.disabled = false;
+            recSmsBtnCodigo.textContent = "Reenviar código por SMS";
+            document.getElementById("rec-sms-codigo-box").hidden = false;
+            mostraRecSmsStatus("Código enviado por SMS pro seu número. Digite ele aqui e crie a senha nova.", false);
+          }).catch(function (err) {
+            recSmsBtnCodigo.disabled = false;
+            recSmsBtnCodigo.textContent = "Enviar código por SMS";
+            if (err && err.status === 429) mostraRecSmsStatus("Aguarde um minutinho pra pedir outro código.", true);
+            else mostraRecSmsStatus("Não consegui enviar o código agora. Tente de novo em instantes.", true);
+          });
+        });
+        var recSmsBtnTrocar = document.getElementById("rec-sms-btn-trocar");
+        if (recSmsBtnTrocar) recSmsBtnTrocar.addEventListener("click", function () {
+          var tel = digits(cadTel.value);
+          var codigo = document.getElementById("rec-sms-codigo").value.replace(/\D/g, "");
+          var s1 = document.getElementById("rec-sms-senha").value;
+          var s2 = document.getElementById("rec-sms-senha2").value;
+          var er = document.getElementById("rec-sms-error");
+          er.hidden = true;
+          function erroRec(msg) { er.textContent = msg; er.hidden = false; }
+          if (codigo.length !== 6) { erroRec("Digite o código de 6 dígitos que chegou por SMS."); return; }
+          if (s1.length < 6) { erroRec("A senha nova precisa de pelo menos 6 caracteres."); return; }
+          if (s1 !== s2) { erroRec("As senhas não estão iguais — confira e tente de novo."); return; }
+          recSmsBtnTrocar.disabled = true;
+          recSmsBtnTrocar.textContent = "Conferindo o código…";
+          apiCliente("/api-cliente/validar", { telefone: tel, codigo: codigo }).then(function (data) {
+            guardarSessao(tel, data.sessao);
+            return apiCliente("/api-cliente/trocar-senha", { telefone: tel, senha: s1 }, data.sessao);
+          }).then(function () {
+            recSmsBtnTrocar.disabled = false;
+            recSmsBtnTrocar.textContent = "Criar a senha nova e entrar";
+            cadTel.value = tel;
+            verifCad.mostrarPara(tel);
+            aoTelefoneValidado();
+            setCadStatus("Senha nova criada — e você já entrou. Das próximas vezes, é só digitar seu número e a senha nova.", false);
+          }).catch(function (err) {
+            recSmsBtnTrocar.disabled = false;
+            recSmsBtnTrocar.textContent = "Criar a senha nova e entrar";
+            if (err && err.data && err.data.erro === "codigo_invalido") erroRec("O código não confere — confira os 6 dígitos e tente de novo.");
+            else if (err && err.data && err.data.erro === "codigo_expirado") erroRec("O código venceu (vale 10 minutos). Peça um código novo.");
+            else if (err && err.data && err.data.erro === "sem_conta") erroRec("Esse número ainda não tem login criado — confirme o telefone no cadastro e crie seu login no final.");
+            else erroRec("Não foi possível trocar a senha agora. Tente de novo em instantes.");
+          });
+        });
+        var recVoltar = document.getElementById("rec-voltar");
+        if (recVoltar) recVoltar.addEventListener("click", function () {
+          mostrarRecuperacao("conta-recuperar-opcoes");
+        });
+        var recBtn = document.getElementById("rec-btn");
+        if (recBtn) recBtn.addEventListener("click", function () {
+          var email = document.getElementById("rec-email").value.trim();
+          var st = document.getElementById("rec-status");
+          function mostraRec(msg, warn) {
+            st.textContent = msg;
+            st.classList.toggle("warn", !!warn);
+            st.hidden = false;
+          }
+          if (!email || email.indexOf("@") < 1) { mostraRec("Informe o e-mail do seu cadastro.", true); return; }
+          recBtn.disabled = true;
+          recBtn.textContent = "Enviando…";
+          apiCliente("/api-cliente/recuperar", { email: email }).then(function () {
+            recBtn.disabled = false;
+            recBtn.textContent = "Enviar a recuperação";
+            mostraRec("Pronto! Se esse e-mail estiver cadastrado, a loja enviou pra ele o endereço pra criar a senha nova. Confira sua caixa de entrada (e a pasta de spam).", false);
+          }).catch(function () {
+            recBtn.disabled = false;
+            recBtn.textContent = "Enviar a recuperação";
+            mostraRec("Não consegui enviar agora. Tente de novo em instantes — ou chama a loja no WhatsApp: (21) 99543-3862.", true);
+          });
+        });
+
+        /* Criar senha nova — a pessoa chega pelo endereço do e-mail:
+           ?redefinir=TOKEN. A área abre já nesta etapa. */
+        var tokenRedefinir = "";
+        try { tokenRedefinir = new URLSearchParams(window.location.search).get("redefinir") || ""; } catch (e) { tokenRedefinir = ""; }
+        if (tokenRedefinir) {
+          mostrarRecuperacao("conta-redefinir");
+          openModal(el.clienteBackdrop);
+        }
+        var redefBtn = document.getElementById("redef-btn");
+        if (redefBtn) redefBtn.addEventListener("click", function () {
+          var s1 = document.getElementById("nova-senha").value;
+          var s2 = document.getElementById("nova-senha2").value;
+          var er = document.getElementById("redef-error");
+          er.hidden = true;
+          if (s1.length < 6) { er.textContent = "A senha nova precisa de pelo menos 6 caracteres."; er.hidden = false; return; }
+          if (s1 !== s2) { er.textContent = "As senhas não estão iguais — confira e tente de novo."; er.hidden = false; return; }
+          redefBtn.disabled = true;
+          redefBtn.textContent = "Salvando…";
+          apiCliente("/api-cliente/redefinir", { token: tokenRedefinir, senha: s1 }).then(function () {
+            redefBtn.disabled = false;
+            redefBtn.textContent = "Salvar a senha nova";
+            var acesso2 = document.getElementById("conta-acesso");
+            if (acesso2) acesso2.hidden = true;
+            setCadStatus("Senha nova criada! Agora digite seu número aqui no cadastro e entre com a senha nova.", false);
+            try { history.replaceState(null, "", window.location.pathname); } catch (e) {}
+          }).catch(function (err) {
+            redefBtn.disabled = false;
+            redefBtn.textContent = "Salvar a senha nova";
+            er.textContent = (err && err.data && err.data.erro === "token_expirado")
+              ? "Esse endereço de recuperação venceu (ele vale 1 hora). Peça um novo em 'Esqueci minha senha'."
+              : "Esse endereço de recuperação não vale mais. Peça um novo em 'Esqueci minha senha'.";
+            er.hidden = false;
+          });
+        });
+
         /* Telefone completo = aparece a etapa do código de segurança.
            A consulta do cadastro só acontece depois da validação — ou na
            hora, se esse telefone já foi validado nesta visita. */
         cadTel.addEventListener("input", function () {
           cadConsultadoPara = "";
           var tel = digits(cadTel.value);
+          var senhaBox = document.getElementById("cad-senha-box");
           if (tel.length >= 10) {
-            verifCad.mostrarPara(tel);
-            if (sessaoPara(tel)) aoTelefoneValidado();
+            if (sessaoPara(tel)) {
+              if (senhaBox) senhaBox.hidden = true;
+              verifCad.mostrarPara(tel);
+              aoTelefoneValidado();
+            } else {
+              /* Sem sessão neste aparelho: o site reconhece o número —
+                 já tem conta → pede a senha; não tem → etapa do código. */
+              caminhoDoTelefone(tel);
+            }
           } else {
             verifCad.ocultar();
+            if (senhaBox) senhaBox.hidden = true;
             setCadStatus("", false);
           }
         });
@@ -3419,6 +3795,23 @@
           if (!cidade) { erro("Informe a cidade.", document.getElementById("cad-cidade")); return; }
           if (!referencia) { erro("Informe um ponto de referência — ajuda a loja a te encontrar na entrega.", document.getElementById("cad-referencia")); return; }
 
+          /* Se o bloco de criar a conta está visível (primeira vez), o
+             e-mail, o login e a senha são validados ANTES de salvar —
+             pra não gravar o cadastro e só depois descobrir um login
+             ruim ou uma senha que não confere. */
+          var criarContaAgora = blocoContaVisivel();
+          var novoLogin = "", novaSenha = "", novoEmail = "";
+          if (criarContaAgora) {
+            novoEmail = document.getElementById("cad-email").value.trim().toLowerCase();
+            novoLogin = document.getElementById("cad-login").value.trim().toLowerCase();
+            novaSenha = document.getElementById("cad-senha").value;
+            var novaSenha2 = document.getElementById("cad-senha2").value;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(novoEmail)) { erro("Informe um e-mail válido — é por ele que você recupera a senha se esquecer.", document.getElementById("cad-email")); return; }
+            if (!/^[a-z0-9._]{3,30}$/.test(novoLogin)) { erro("O nome de login precisa de 3 a 30 caracteres: letras minúsculas, números, ponto ou _.", document.getElementById("cad-login")); return; }
+            if (novaSenha.length < 6) { erro("A senha precisa de pelo menos 6 caracteres.", document.getElementById("cad-senha")); return; }
+            if (novaSenha !== novaSenha2) { erro("As senhas não estão iguais — confira e tente de novo.", document.getElementById("cad-senha2")); return; }
+          }
+
           /* Salvar = enviar os dados direto pra loja, pelo servidor da
              área do cliente (sem passar pelo WhatsApp). Exige o telefone
              validado com o código de segurança. */
@@ -3461,6 +3854,20 @@
               new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 12000); })
             ]);
           }).then(function (cadConfirmado) {
+            /* Cadastro confirmado no servidor. Na primeira vez, a conta
+               (login e senha) é criada AGORA, encadeada: se o login já
+               estiver em uso, o erro cai no catch com a explicação certa
+               — e o formulário ainda está aberto pra corrigir. */
+            if (!cadConfirmado || !cadConfirmado.rua || !criarContaAgora) return cadConfirmado;
+            return apiCliente("/api-cliente/criar-conta", {
+              telefone: telDigitos, login: novoLogin, senha: novaSenha, email: novoEmail
+            }, tokenSalvar).then(function () {
+              contaEstado.temConta = true;
+              contaEstado.login = novoLogin;
+              contaEstado.email = novoEmail;
+              return cadConfirmado;
+            });
+          }).then(function (cadConfirmado) {
             if (!cadConfirmado || !cadConfirmado.rua) {
               if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
               erro("Toquei em Salvar, mas não consegui confirmar que o cadastro ficou gravado no servidor da loja. Toque em Salvar de novo — se continuar assim, avise a loja no WhatsApp: (21) 99543-3862.", null);
@@ -3484,11 +3891,21 @@
                mostra os dados COMO VIERAM DO SERVIDOR (a confirmação). */
             setTimeout(function () { mostrarEnvelope(cadConfirmado); }, 2500);
             revelarCompras(false);
-            setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro.", false);
+            setCadStatus("Cadastro salvo! A loja já recebeu seus dados e conclui seu cadastro no sistema dela. O grupo Minhas compras está logo abaixo, aqui dentro." + (criarContaAgora ? " E sua conta foi criada: das próximas vezes, entre só com o login " + novoLogin + " e sua senha — sem código." : ""), false);
+            atualizarBlocoConta();
           }).catch(function (err) {
-            if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = "Salvar"; }
-            if (err && err.data && err.data.erro === "sessao_invalida") {
+            if (btnSalvar) { btnSalvar.disabled = false; btnSalvar.textContent = blocoContaVisivel() ? "Salvar e criar minha conta" : "Salvar"; }
+            if (err && err.data && err.data.erro === "login_em_uso") {
+              erro("Seu cadastro foi salvo! Mas esse nome de login já está em uso — escolha outro nome de login aqui embaixo e toque em Salvar de novo.", document.getElementById("cad-login"));
+            } else if (err && err.data && err.data.erro === "conta_ja_existe") {
+              contaEstado.temConta = true;
+              atualizarBlocoConta();
+              revelarCompras(false);
+              setCadStatus("Seu cadastro foi salvo — e você já tinha um login criado. Das próximas vezes, entre só com ele e sua senha.", false);
+            } else if (err && err.data && err.data.erro === "sessao_invalida") {
               erro("Sua validação expirou. Peça um novo código de segurança aqui em cima e valide de novo antes de salvar.", cadTel);
+            } else if (criarContaAgora && err && err.data && err.data.erro) {
+              erro("Seu cadastro foi salvo, mas não consegui criar seu login agora. Toque em Salvar de novo para tentar criar o login.", null);
             } else {
               erro("Não foi possível salvar agora. Tente de novo em instantes — ou chama a loja no WhatsApp: (21) 99543-3862.", null);
             }
@@ -3746,7 +4163,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v22";
+        var VERSAO_ATUAL = "sf-app-v24";
         var _verifVersaoEm = 0;
         function verificarVersaoNova() {
           var agora = Date.now();
