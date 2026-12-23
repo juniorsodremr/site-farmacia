@@ -1287,6 +1287,7 @@
       <div class="wrap footer-in">
         <span class="nome">Drogaria Super Fácil</span>
         <p>Rocha · São Gonçalo — preço popular, pertinho de você.</p>
+        <p>Versão 32</p>
       </div>
     </footer>
 
@@ -4525,22 +4526,38 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v31";
+        var VERSAO_ATUAL = "sf-app-v32";
         var _verifVersaoEm = 0;
+        /* Correção v32 (pente fino da madrugada de 2026-12-23): a
+           versão antiga marcava a versão nova como "já aplicada"
+           ANTES de recarregar. Se o recarregamento não trazia a
+           versão nova (cópia teimosa guardada no aparelho), ela
+           nunca tentava de novo — o app ficava preso numa versão
+           velha achando que tinha atualizado ("quando atualiza,
+           pega atualização muito antiga", nas palavras do Junior).
+           Agora a tentativa fica anotada com contador, e quem
+           confirma a atualização é a própria página nova ao abrir:
+           se abrir noutra versão, tenta de novo (até 3 vezes por
+           versão) em vez de desistir pra sempre. */
+        function _lerUpdate() {
+          try { return JSON.parse(localStorage.getItem("sf_update") || "null"); } catch (e) { return null; }
+        }
         function verificarVersaoNova() {
           var agora = Date.now();
           if (agora - _verifVersaoEm < 30000) return;
           _verifVersaoEm = agora;
+          try { localStorage.removeItem("sf_versao_aplicada"); } catch (e) {}
           fetch("/sw.js?verifica=" + agora, { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
             var m = /sf-app-v\d+/.exec(txt || "");
             if (!m) return;
             var servida = m[0];
-            if (servida === VERSAO_ATUAL) return;
-            var aplicada = "";
-            try { aplicada = localStorage.getItem("sf_versao_aplicada") || ""; } catch (e) { aplicada = ""; }
-            if (aplicada === servida) return;
-            try { localStorage.setItem("sf_versao_aplicada", servida); } catch (e) {}
-            /* Versão nova no servidor: aplica sozinha, uma vez. */
+            var upd = _lerUpdate();
+            if (servida === VERSAO_ATUAL) {
+              if (upd && upd.v === servida) { try { localStorage.removeItem("sf_update"); } catch (e) {} }
+              return;
+            }
+            if (upd && upd.v === servida && upd.n >= 3) return;
+            try { localStorage.setItem("sf_update", JSON.stringify({ v: servida, n: (upd && upd.v === servida) ? upd.n + 1 : 1 })); } catch (e) {}
             var recarregar = function () {
               window.location.replace(window.location.pathname + "?atualizado=" + Date.now());
             };
@@ -4586,6 +4603,7 @@
         btn.addEventListener("click", function () {
           btn.disabled = true;
           btn.textContent = "Atualizando…";
+          try { localStorage.removeItem("sf_update"); } catch (e) {}
           var jaFoi = false;
           var recarregar = function () {
             if (jaFoi) return;
