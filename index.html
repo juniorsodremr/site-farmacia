@@ -858,6 +858,7 @@
       .mais-item { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid #edf0ed; padding: 15px 4px; font: inherit; font-size: .98rem; color: #1d2b1a; cursor: pointer; text-decoration: none; text-align: left; }
       .mais-item span { color: #9db09a; font-size: 1.15rem; }
       .mais-item[hidden] { display: none; }
+      .cat-count { color: #6b7a6a; font-size: .85rem; font-weight: 600; }
       .mais-item.mais-sair { color: #b3261e; font-weight: 600; }
       .sair-confirm { border-top: 1px solid #edf0ed; margin-top: 10px; padding-top: 12px; }
       .sair-confirm-btns { display: flex; gap: 10px; margin-top: 10px; }
@@ -1281,6 +1282,16 @@
     </footer>
 
     <!-- Modal: menu Mais (v26, inspirado no app de pedidos) -->
+    <div class="modal-backdrop" id="cats-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cats-titulo">
+        <div class="modal-head">
+          <h3 id="cats-titulo">Categorias</h3>
+          <button class="modal-close" type="button" data-close="cats-backdrop" aria-label="Fechar">✕</button>
+        </div>
+        <div class="mais-list" id="cats-list"></div>
+      </div>
+    </div>
+
     <div class="modal-backdrop" id="mais-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mais-title">
         <div class="modal-head">
@@ -2731,7 +2742,7 @@
         });
         document.addEventListener("keydown", function (ev) {
           if (ev.key === "Escape") {
-            closeModal(el.detailBackdrop); closeModal(el.cartBackdrop); closeModal(el.lookupBackdrop); closeModal(document.getElementById("mais-backdrop")); if (!MODO_GATE) closeModal(el.clienteBackdrop);
+            closeModal(el.detailBackdrop); closeModal(el.cartBackdrop); closeModal(el.lookupBackdrop); closeModal(document.getElementById("mais-backdrop")); closeModal(document.getElementById("cats-backdrop")); if (!MODO_GATE) closeModal(el.clienteBackdrop);
           }
         });
         document.getElementById("btn-cliente").addEventListener("click", function () {
@@ -2755,10 +2766,7 @@
         document.getElementById("tab-inicio").addEventListener("click", function () {
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
-        document.getElementById("tab-categorias").addEventListener("click", function () {
-          var chips = document.getElementById("category-chips");
-          if (chips) chips.scrollIntoView({ behavior: "smooth", block: "center" });
-        });
+        document.getElementById("tab-categorias").addEventListener("click", abrirCategorias);
         document.getElementById("tab-pedido").addEventListener("click", openCart);
         document.getElementById("tab-pedidos").addEventListener("click", function () {
           openModal(el.lookupBackdrop);
@@ -2771,6 +2779,49 @@
           clicarCategoria("Medicamentos");
           irAoCatalogo();
         });
+        function abrirCategorias() {
+          var bd = document.getElementById("cats-backdrop");
+          var lista = document.getElementById("cats-list");
+          function montar(itens) {
+            lista.innerHTML = "";
+            (itens || []).forEach(function (c) {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "mais-item";
+              var rotulo = document.createElement("span");
+              rotulo.textContent = c.nome;
+              b.appendChild(rotulo);
+              if (c.produtos != null) {
+                var q = document.createElement("span");
+                q.className = "cat-count";
+                q.textContent = Number(c.produtos).toLocaleString("pt-BR") + " produtos";
+                b.appendChild(q);
+              } else {
+                var s = document.createElement("span");
+                s.textContent = "›";
+                b.appendChild(s);
+              }
+              b.addEventListener("click", function () {
+                closeModal(bd);
+                clicarCategoria(c.nome);
+                irAoCatalogo();
+              });
+              lista.appendChild(b);
+            });
+          }
+          lista.innerHTML = '<p class="hint" style="padding:6px 2px;">Carregando categorias…</p>';
+          api("/categorias").then(function (data) {
+            montar(data.itens || []);
+          }).catch(function () {
+            var nomes = [];
+            document.querySelectorAll("#category-chips .chip").forEach(function (ch) {
+              var t = ch.textContent.trim();
+              if (t && t !== "Tudo" && t !== "Todas") nomes.push({ nome: t });
+            });
+            montar(nomes);
+          });
+          openModal(bd);
+        }
         function abrirMais() {
           var salva = null;
           try { salva = sessaoSalvaLer(); } catch (e) {}
@@ -4384,7 +4435,7 @@
            cópia guardada): se estiver, ela aplica a atualização uma vez
            (limpa as cópias do app e recarrega) — sem tocar na validação
            nem no cadastro salvos, que continuam valendo. */
-        var VERSAO_ATUAL = "sf-app-v28";
+        var VERSAO_ATUAL = "sf-app-v29";
         var _verifVersaoEm = 0;
         function verificarVersaoNova() {
           var agora = Date.now();
